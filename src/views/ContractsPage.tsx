@@ -21,16 +21,12 @@ const START: Filters = { text: '', status: 'active', exclusivity: 'all', country
 // Kept while the app is open, so going into a contract and back doesn't lose the search.
 let remembered: { filters: Filters; sort: SortKey } = { filters: START, sort: 'end' }
 
-const END_WORDS = { renews: 'Renews', expires: 'Expires', ends: 'Ends' } as const
-
 function EndCell({ t, today }: { t: Timeline; today: Day }) {
   if (!t.end) return <>No end date</>
-  const past = t.end < today
-  const word = past ? (t.status === 'ended' ? 'Ended' : 'Expired') : END_WORDS[t.endKind]
   return (
     <>
       <span className="nowrap">{showDay(t.end)}</span>
-      <small>{word} {showDistance(today, t.end)}</small>
+      <small>{showDistance(today, t.end)}</small>
       <TermBar start={t.start} end={t.end} today={today} />
     </>
   )
@@ -156,7 +152,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
             <tr>
               {heading('counterparty', 'Contract')}
               <th scope="col">Status</th>
-              {heading('end', 'Expiry or renewal')}
+              {heading('end', 'Expiry')}
               {heading('notice', 'Give notice by')}
               <th scope="col">Exclusivity</th>
               <th scope="col">Countries</th>
@@ -171,7 +167,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
                   {c.signatory_name && <small>{c.signatory_name}</small>}
                 </th>
                 <td data-label="Status"><div><StatusMark status={t.status} /></div></td>
-                <td data-label="Expiry or renewal"><div><EndCell t={t} today={today} /></div></td>
+                <td data-label="Expiry"><div><EndCell t={t} today={today} /></div></td>
                 <td data-label="Give notice by"><div><NoticeCell t={t} today={today} /></div></td>
                 <td data-label="Exclusivity"><div><ExclusivityMark value={c.exclusivity} /></div></td>
                 <td data-label="Countries"><div>{describeTerritory(c, 3)}</div></td>
