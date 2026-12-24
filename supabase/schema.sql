@@ -12,6 +12,7 @@ create table public.contracts (
   counterparty text not null check (counterparty <> ''),
   signatory_name text not null default '',
   signatory_email text not null default '',
+  requested_by text not null default '',
   start_date date,
   end_date date,
   auto_renews boolean not null default false,

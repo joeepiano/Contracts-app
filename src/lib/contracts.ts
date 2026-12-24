@@ -10,6 +10,8 @@ export interface Contract extends FileFields {
   /** Who signed for the other side. */
   signatory_name: string
   signatory_email: string
+  /** The person in our company who asked for the contract. */
+  requested_by: string
   start_date: Day | null
   /** Last day of the term written in the contract. Null means it has no fixed end. */
   end_date: Day | null
@@ -190,6 +192,7 @@ export const emptyContract = (): Contract => ({
   counterparty: '',
   signatory_name: '',
   signatory_email: '',
+  requested_by: '',
   start_date: null,
   end_date: null,
   auto_renews: false,

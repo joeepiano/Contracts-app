@@ -65,8 +65,8 @@ export function ContractForm(props: {
     </label>
   )
   type TextKey = { [K in keyof Contract]: Contract[K] extends string ? K : never }[keyof Contract]
-  const text = (key: TextKey, label: string, hint?: string) =>
-    field(key, label, <input value={c[key]} aria-invalid={!!problems[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
+  const text = (key: TextKey, label: string, hint?: string, list?: string) =>
+    field(key, label, <input value={c[key]} list={list} aria-invalid={!!problems[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
   const area = (key: TextKey, label: string, hint?: string) =>
     field(key, label, <textarea rows={3} value={c[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
   const date = (key: 'start_date' | 'end_date' | 'ended_on', label: string, hint?: string) =>
@@ -82,6 +82,8 @@ export function ContractForm(props: {
       hint,
     )
 
+  // Names used before are offered while typing, so one person isn't spelled two ways.
+  const requesters = [...new Set(props.contracts.map((x) => x.requested_by).filter(Boolean))].sort()
   const back = props.contract ? `#contract-${props.contract.id}` : '#contracts'
 
   return (
@@ -89,13 +91,15 @@ export function ContractForm(props: {
       <h1>{props.contract ? `Edit ${props.contract.counterparty}` : 'Add a contract'}</h1>
 
       <fieldset>
-        <legend>The contract<small>Who it is with, and who signed it for them.</small></legend>
+        <legend>The contract<small>Who it is with, who signed it for them, and who in our company asked for it.</small></legend>
         <div className="fields">
         <div className="grid">
           {text('counterparty', 'Contract with')}
           {text('signatory_name', 'Signatory Name')}
           {text('signatory_email', 'Signatory Email Address')}
+          {text('requested_by', 'Requested by', undefined, 'requesters')}
         </div>
+        <datalist id="requesters">{requesters.map((name) => <option key={name} value={name} />)}</datalist>
         </div>
       </fieldset>
 

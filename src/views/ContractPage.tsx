@@ -146,6 +146,7 @@ export function ContractPage(props: {
         <section className="panel full">
           <h2>Other details</h2>
           <dl>
+            <Row label="Requested by">{c.requested_by}</Row>
             <Row label="Signatory name">{c.signatory_name}</Row>
             <Row label="Signatory email">
               {c.signatory_email && <a href={`mailto:${encodeURIComponent(c.signatory_email)}`}>{c.signatory_email}</a>}

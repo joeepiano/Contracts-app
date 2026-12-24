@@ -70,7 +70,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
         if (filters.status !== 'all' && t.status !== filters.status) return false
         if (filters.exclusivity !== 'all' && c.exclusivity !== filters.exclusivity) return false
         if (filters.country && !canSellIn(c, filters.country)) return false
-        const haystack = [c.counterparty, c.signatory_name, c.signatory_email, c.payment_terms, c.notes].join(' ').toLowerCase()
+        const haystack = [c.counterparty, c.signatory_name, c.signatory_email, c.requested_by, c.payment_terms, c.notes].join(' ').toLowerCase()
         return words.every((word) => haystack.includes(word))
       })
       .sort((a, b) => {
@@ -124,7 +124,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
       <div className="filters">
         <label className="field grow">
           <span>Search</span>
-          <input type="search" placeholder="Company, signatory, payment terms…" value={filters.text} onChange={(e) => setFilters({ text: e.target.value })} />
+          <input type="search" placeholder="Company, person, payment terms…" value={filters.text} onChange={(e) => setFilters({ text: e.target.value })} />
         </label>
         <label className="field">
           <span>Exclusivity</span>
