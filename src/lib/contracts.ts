@@ -53,6 +53,8 @@ export type EndKind = 'renews' | 'expires' | 'ends'
 
 export interface Timeline {
   status: Status
+  /** First day of the term running now. */
+  start: Day | null
   /** Last day of the term running now, after any automatic renewals. */
   end: Day | null
   endKind: EndKind
@@ -71,6 +73,7 @@ export function timeline(c: Contract, today: Day): Timeline {
   if (c.ended_on) {
     return {
       status: c.ended_on < today ? 'ended' : running,
+      start: c.start_date,
       end: c.ended_on,
       endKind: 'ends',
       noticeBy: null,
@@ -80,7 +83,7 @@ export function timeline(c: Contract, today: Day): Timeline {
   }
 
   if (!c.end_date) {
-    return { status: running, end: null, endKind: 'expires', noticeBy: null, nextNoticeBy: null, renewals: 0 }
+    return { status: running, start: c.start_date, end: null, endKind: 'expires', noticeBy: null, nextNoticeBy: null, renewals: 0 }
   }
 
   if (c.auto_renews && c.renewal_months && c.renewal_months > 0) {
@@ -93,6 +96,7 @@ export function timeline(c: Contract, today: Day): Timeline {
     const missed = noticeBy !== null && noticeBy < today
     return {
       status: running,
+      start: renewals ? addDays(addMonths(c.end_date, (renewals - 1) * c.renewal_months), 1) : c.start_date,
       end,
       endKind: 'renews',
       noticeBy,
@@ -103,6 +107,7 @@ export function timeline(c: Contract, today: Day): Timeline {
 
   return {
     status: c.end_date < today ? 'expired' : running,
+    start: c.start_date,
     end: c.end_date,
     endKind: 'expires',
     noticeBy: c.notice_days === null ? null : addDays(c.end_date, -c.notice_days),
@@ -136,6 +141,28 @@ export function keyDates(contracts: Contract[], today: Day, until: Day): KeyDate
 
 export function canSellIn(c: Contract, country: string): boolean {
   return c.worldwide ? !c.countries.includes(country) : c.countries.includes(country)
+}
+
+/** How strong our right to sell in a country is, weakest first. */
+export type Right = 'worldwide' | 'named' | 'exclusive'
+export const RIGHT_LABELS: Record<Right, string> = {
+  exclusive: 'Exclusive to us',
+  named: 'Allowed by name',
+  worldwide: 'Only through a worldwide contract',
+}
+const RIGHT_ORDER: Right[] = ['worldwide', 'named', 'exclusive']
+
+/** The strongest right these contracts give in each country. Countries with none are left out. */
+export function sellingRights(contracts: Contract[], allCodes: string[]): Map<string, Right> {
+  const best = new Map<string, Right>()
+  for (const c of contracts) {
+    const right: Right = c.exclusivity === 'exclusive' ? 'exclusive' : c.worldwide ? 'worldwide' : 'named'
+    for (const code of c.worldwide ? allCodes.filter((x) => canSellIn(c, x)) : c.countries) {
+      const now = best.get(code)
+      if (!now || RIGHT_ORDER.indexOf(right) > RIGHT_ORDER.indexOf(now)) best.set(code, right)
+    }
+  }
+  return best
 }
 
 /** Only web links are opened, so a pasted "javascript:" address can never run. */

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import {
-  canSellIn, EXCLUSIVITY_LABELS, keyDates, STATUS_LABELS, timeline,
+  canSellIn, EXCLUSIVITY_LABELS, STATUS_LABELS, timeline,
   type Contract, type Exclusivity, type Status, type Timeline,
 } from '../lib/contracts'
 import { COUNTRIES, countryName, describeTerritory } from '../lib/countries'
 import { downloadCsv } from '../lib/csv'
-import { addDays, daysBetween, showDay, showDistance, type Day } from '../lib/dates'
+import { daysBetween, showDay, showDistance, type Day } from '../lib/dates'
+import { ExclusivityMark, Icon, StatusMark, TermBar } from './ui'
 
 type SortKey = 'counterparty' | 'end' | 'notice'
 interface Filters {
@@ -21,10 +22,6 @@ let remembered: { filters: Filters; sort: SortKey } = { filters: START, sort: 'e
 
 const END_WORDS = { renews: 'Renews', expires: 'Expires', ends: 'Ends' } as const
 
-export function StatusMark({ status }: { status: Status }) {
-  return <span className={`status ${status}`}>{STATUS_LABELS[status]}</span>
-}
-
 function EndCell({ t, today }: { t: Timeline; today: Day }) {
   if (!t.end) return <>No end date</>
   const past = t.end < today
@@ -33,6 +30,7 @@ function EndCell({ t, today }: { t: Timeline; today: Day }) {
     <>
       <span className="nowrap">{showDay(t.end)}</span>
       <small>{word} {showDistance(today, t.end)}</small>
+      <TermBar start={t.start} end={t.end} today={today} />
     </>
   )
 }
@@ -43,7 +41,7 @@ function NoticeCell({ t, today }: { t: Timeline; today: Day }) {
   const soon = daysBetween(today, t.noticeBy) <= 30
   return (
     <span className={soon ? 'soon' : undefined}>
-      <span className="nowrap">{showDay(t.noticeBy)}</span>
+      <span className="nowrap">{soon && <Icon name="notice" />}{showDay(t.noticeBy)}</span>
       <small>{showDistance(today, t.noticeBy)}</small>
     </span>
   )
@@ -91,10 +89,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
       </div>
     )
 
-  const activeCount = contracts.filter((c) => timeline(c, today).status === 'active').length
-  const next = keyDates(contracts, today, addDays(today, 90))
-  const notices = next.filter((k) => k.kind === 'notice').length
-  const endings = next.filter((k) => k.kind === 'expires' || k.kind === 'ends').length
+  const statusCount = (status: Status) => contracts.filter((c) => timeline(c, today).status === status).length
   const changed = JSON.stringify(filters) !== JSON.stringify(START)
   // Embedded previews block downloads, so the button only shows when the app has its own page.
   const canDownload = window.self === window.top
@@ -108,7 +103,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
   return (
     <>
       <div className="title-row">
-        <h1>{activeCount} active {activeCount === 1 ? 'contract' : 'contracts'}</h1>
+        <h1>Contracts</h1>
         <div className="actions">
           {canDownload && (
             <button className="button" onClick={() => downloadCsv(rows.map((r) => r.c), today)}>Download for Excel</button>
@@ -116,22 +111,21 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
           <a className="button primary" href="#new">Add a contract</a>
         </div>
       </div>
-      <p className="lead">
-        In the next 90 days: <strong>{notices}</strong> notice {notices === 1 ? 'deadline' : 'deadlines'} and{' '}
-        <strong>{endings}</strong> {endings === 1 ? 'contract' : 'contracts'} ending. <a href="#upcoming">See key dates</a>
-      </p>
+      <div className="tabs" role="group" aria-label="Status">
+        {(['active', 'not_started', 'expired', 'ended'] as const).map((status) => (
+          <button key={status} aria-pressed={filters.status === status} onClick={() => setFilters({ status })}>
+            {STATUS_LABELS[status]} <span>{statusCount(status)}</span>
+          </button>
+        ))}
+        <button aria-pressed={filters.status === 'all'} onClick={() => setFilters({ status: 'all' })}>
+          All <span>{contracts.length}</span>
+        </button>
+      </div>
 
       <div className="filters">
         <label className="field grow">
           <span>Search</span>
           <input type="search" placeholder="Name, owner, payment terms…" value={filters.text} onChange={(e) => setFilters({ text: e.target.value })} />
-        </label>
-        <label className="field">
-          <span>Status</span>
-          <select value={filters.status} onChange={(e) => setFilters({ status: e.target.value as Filters['status'] })}>
-            <option value="all">All</option>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
         </label>
         <label className="field">
           <span>Exclusivity</span>
@@ -180,7 +174,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
                 <td data-label="Status"><div><StatusMark status={t.status} /></div></td>
                 <td data-label="Expiry or renewal"><div><EndCell t={t} today={today} /></div></td>
                 <td data-label="Give notice by"><div><NoticeCell t={t} today={today} /></div></td>
-                <td data-label="Exclusivity"><div>{EXCLUSIVITY_LABELS[c.exclusivity]}</div></td>
+                <td data-label="Exclusivity"><div><ExclusivityMark value={c.exclusivity} /></div></td>
                 <td data-label="Countries"><div>{describeTerritory(c, 3)}</div></td>
                 <td data-label="Payment terms"><div>{c.payment_terms || <span className="quiet">Not entered</span>}</div></td>
               </tr>

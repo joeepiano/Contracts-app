@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleContracts } from '../src/data/sample'
-import { canSellIn, emptyContract, findProblems, keyDates, safeLink, timeline, type Contract } from '../src/lib/contracts'
+import { canSellIn, emptyContract, findProblems, keyDates, safeLink, sellingRights, timeline, type Contract } from '../src/lib/contracts'
 import { countryName, COUNTRIES, describeTerritory, GROUPS } from '../src/lib/countries'
 import { toCsv } from '../src/lib/csv'
 import { addMonths, daysBetween, showDistance } from '../src/lib/dates'
@@ -32,7 +32,7 @@ describe('timeline', () => {
   })
   it('rolls an automatic renewal forward from the original date', () => {
     const t = timeline(make({ end_date: '2026-08-31', auto_renews: true, renewal_months: 3, notice_days: 30 }), TODAY)
-    expect(t).toMatchObject({ status: 'active', end: '2027-02-28', renewals: 2, noticeBy: '2027-01-29' })
+    expect(t).toMatchObject({ status: 'active', end: '2027-02-28', renewals: 2, noticeBy: '2027-01-29', start: '2026-12-01' })
   })
   it('gives the next chance to stop once the notice day has passed', () => {
     const t = timeline(make({ end_date: '2027-01-15', auto_renews: true, renewal_months: 12, notice_days: 60 }), TODAY)
@@ -70,6 +70,13 @@ describe('countries', () => {
     expect(canSellIn(make({ countries: ['FR'] }), 'DE')).toBe(false)
     expect(canSellIn(make({ worldwide: true, countries: ['FR'] }), 'FR')).toBe(false)
     expect(canSellIn(make({ worldwide: true, countries: ['FR'] }), 'DE')).toBe(true)
+  })
+  it('keeps the strongest right in each country', () => {
+    const rights = sellingRights(
+      [make({ worldwide: true, countries: ['IR'] }), make({ countries: ['FR', 'DE'] }), make({ countries: ['DE'], exclusivity: 'exclusive' })],
+      ['FR', 'DE', 'US', 'IR'],
+    )
+    expect(Object.fromEntries(rights)).toEqual({ FR: 'named', DE: 'exclusive', US: 'worldwide' })
   })
   it('names whole regions', () => {
     expect(describeTerritory({ worldwide: false, countries: [...GROUPS[0]!.codes, 'CH'] })).toBe('European Union, Switzerland')

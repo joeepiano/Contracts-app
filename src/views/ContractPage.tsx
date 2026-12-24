@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { messageOf } from '../App'
-import { EXCLUSIVITY_LABELS, safeLink, timeline, type Contract, type Timeline } from '../lib/contracts'
-import { describeTerritory } from '../lib/countries'
+import { safeLink, sellingRights, timeline, type Contract, type Timeline } from '../lib/contracts'
+import { COUNTRIES, describeTerritory } from '../lib/countries'
 import { showDay, showDistance, type Day } from '../lib/dates'
-import { StatusMark } from './ContractsPage'
+import { at, ExclusivityMark, Icon, KIND_LABELS, position, StatusMark, wide } from './ui'
+import { WorldMap } from './WorldMap'
 
 function nextStep(c: Contract, t: Timeline, today: Day): string {
   if (t.status === 'ended') return `This contract ended on ${showDay(t.end!)}.`
@@ -21,6 +22,29 @@ function nextStep(c: Contract, t: Timeline, today: Day): string {
   return t.noticeBy && t.noticeBy >= today ? `Give notice about renewing by ${showDay(t.noticeBy)}. ${expiry}` : expiry
 }
 
+/** The current term as a line: where it began, today, the notice deadline and the end. */
+function TermTrack({ t, today }: { t: Timeline; today: Day }) {
+  if (!t.start || !t.end || t.start >= t.end || t.end < today || t.start > today) return null
+  const now = position(today, t.start, t.end)
+  const notice = t.noticeBy && t.noticeBy > t.start ? t.noticeBy : null
+  return (
+    <div className="term" role="img" aria-label={`Term from ${showDay(t.start)} to ${showDay(t.end)}, ${Math.round(now)}% passed`}>
+      <div className="line">
+        <span className="gone" style={wide(now)} />
+        <span className="today" style={at(now)} />
+        {notice && <i className="marker notice" style={at(position(notice, t.start, t.end))} />}
+        <i className={`marker ${t.endKind}`} style={at(100)} />
+      </div>
+      <ul>
+        <li><small>Term began</small>{showDay(t.start)}</li>
+        <li><small><i className="today-key" />Today</small>{showDay(today)}</li>
+        {notice && <li><small><i className="marker notice" />{notice < today ? 'Notice deadline, passed' : 'Give notice by'}</small>{showDay(notice)}</li>}
+        <li><small><i className={`marker ${t.endKind}`} />{KIND_LABELS[t.endKind]}</small>{showDay(t.end)}</li>
+      </ul>
+    </div>
+  )
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -36,6 +60,8 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
   const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const kind = t.status === 'expired' ? 'expires' : t.noticeBy && t.noticeBy >= today && t.status !== 'ended' ? 'notice' : t.end ? t.endKind : 'open'
+  const rights = sellingRights([c], COUNTRIES.map((x) => x.code))
   const file = safeLink(c.file_url)
 
   const remove = async () => {
@@ -62,10 +88,13 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
           <a className="button primary" href={`#edit-${c.id}`}>Edit</a>
         </div>
       </div>
-      <p className="next">{nextStep(c, t, today)}</p>
+      <section className={`panel next ${kind}`}>
+        <p><Icon name={kind === 'open' ? 'contracts' : kind} />{nextStep(c, t, today)}</p>
+        <TermTrack t={t} today={today} />
+      </section>
 
       <div className="facts">
-        <section>
+        <section className="panel">
           <h2>Dates</h2>
           <dl>
             <Row label="Started">{c.start_date && showDay(c.start_date)}</Row>
@@ -77,25 +106,26 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
             <Row label="Notice period">{c.notice_days !== null && `${c.notice_days} days`}</Row>
           </dl>
         </section>
-        <section>
+        <section className="panel territory">
           <h2>What we may sell, and where</h2>
+          <WorldMap rights={rights} />
           <dl>
             <Row label="Exclusivity">
-              {EXCLUSIVITY_LABELS[c.exclusivity]}
+              <ExclusivityMark value={c.exclusivity} />
               {c.exclusivity_note && <small>{c.exclusivity_note}</small>}
             </Row>
             <Row label="Countries">{describeTerritory(c)}</Row>
             <Row label="Minimum commitments">{c.minimums}</Row>
           </dl>
         </section>
-        <section>
+        <section className="panel">
           <h2>Money</h2>
           <dl>
             <Row label="Payment terms">{c.payment_terms}</Row>
             <Row label="Contract value">{c.value !== null && `${c.currency} ${c.value.toLocaleString('en-GB')}`}</Row>
           </dl>
         </section>
-        <section>
+        <section className="panel">
           <h2>Other details</h2>
           <dl>
             <Row label="Type">{c.kind}</Row>

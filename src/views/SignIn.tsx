@@ -1,6 +1,24 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { messageOf } from '../App'
 import type { Backend } from '../data/backend'
+import { Icon } from './ui'
+import { WorldMap } from './WorldMap'
+
+const NO_RIGHTS = new Map()
+
+function Welcome({ children }: { children: ReactNode }) {
+  return (
+    <div className="welcome">
+      <div className="scene" aria-hidden="true">
+        <WorldMap rights={NO_RIGHTS} />
+      </div>
+      <main className="gate">
+        <Icon name="mark" />
+        {children}
+      </main>
+    </div>
+  )
+}
 
 export function SignIn({ backend }: { backend: Backend }) {
   const [forgot, setForgot] = useState(false)
@@ -31,18 +49,18 @@ export function SignIn({ backend }: { backend: Backend }) {
 
   if (backend.isDemo)
     return (
-      <main className="gate">
+      <Welcome>
         <h1>Contract tracker</h1>
         <p>
           In the real app, each teammate signs in here with their email and password. This preview has made-up contracts and
           no accounts, so just step in.
         </p>
         <button className="button primary" onClick={() => void backend.signIn('', '')}>Open the preview</button>
-      </main>
+      </Welcome>
     )
 
   return (
-    <main className="gate">
+    <Welcome>
       <h1>Contract tracker</h1>
       <p>{forgot ? 'Enter your email and we’ll send a link to set a new password.' : 'Sign in with your team login.'}</p>
       {sent ? (
@@ -75,6 +93,6 @@ export function SignIn({ backend }: { backend: Backend }) {
       >
         {forgot ? 'Back to sign in' : 'Forgot your password?'}
       </button>
-    </main>
+    </Welcome>
   )
 }

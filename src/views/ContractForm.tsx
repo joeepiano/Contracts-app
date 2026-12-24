@@ -90,7 +90,8 @@ export function ContractForm(props: {
       <h1>{props.contract ? `Edit ${props.contract.counterparty}` : 'Add a contract'}</h1>
 
       <fieldset>
-        <legend>The contract</legend>
+        <legend>The contract<small>Who it is with, and who looks after it on our side.</small></legend>
+        <div className="fields">
         <div className="grid">
           {text('counterparty', 'Who is it with?')}
           {text('title', 'Contract name')}
@@ -99,10 +100,12 @@ export function ContractForm(props: {
         </div>
         <datalist id="kinds">{KINDS.map((k) => <option key={k} value={k} />)}</datalist>
         <datalist id="owners">{owners.map((k) => <option key={k} value={k} />)}</datalist>
+        </div>
       </fieldset>
 
       <fieldset>
-        <legend>Dates</legend>
+        <legend>Dates<small>These work out the status, renewals and notice deadline.</small></legend>
+        <div className="fields">
         <div className="grid">
           {date('start_date', 'Start date')}
           {date('end_date', 'End date in the contract', 'Leave empty if it has no fixed end.')}
@@ -116,10 +119,12 @@ export function ContractForm(props: {
           {number('notice_days', 'Notice period (days before the end)', 'Leave empty if there is none.')}
           {date('ended_on', 'Ended early or notice given: last day', 'Only fill this in once it is ending.')}
         </div>
+        </div>
       </fieldset>
 
       <fieldset>
-        <legend>What we may sell, and where</legend>
+        <legend>What we may sell, and where<small>Used for the map and the country search.</small></legend>
+        <div className="fields">
         <div className="grid">
           {field(
             'exclusivity',
@@ -142,10 +147,12 @@ export function ContractForm(props: {
           onCountries={(value) => set('countries', value)}
         />
         {area('minimums', 'Minimum commitments')}
+        </div>
       </fieldset>
 
       <fieldset>
-        <legend>Money</legend>
+        <legend>Money<small>How and when we pay or get paid.</small></legend>
+        <div className="fields">
         {text('payment_terms', 'Payment terms', 'For example: Net 60 from invoice date')}
         <div className="grid">
           {number('value', 'Contract value')}
@@ -155,17 +162,20 @@ export function ContractForm(props: {
             <input value={c.currency} maxLength={3} aria-invalid={!!problems.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} />,
           )}
         </div>
+        </div>
       </fieldset>
 
       <fieldset>
-        <legend>Other details</legend>
+        <legend>Other details<small>Anything else worth finding quickly.</small></legend>
+        <div className="fields">
         {area('termination_terms', 'How it can be ended early')}
         {text('file_url', 'Link to the signed file')}
         {area('notes', 'Notes')}
+        </div>
       </fieldset>
 
       {error && <p className="problem" role="alert">{error}</p>}
-      <div className="actions">
+      <div className="actions save-bar">
         <button className="button primary" disabled={busy}>{busy ? 'Saving…' : 'Save contract'}</button>
         <a className="button" href={back}>Cancel</a>
       </div>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export type Route =
+  | { view: 'overview' }
   | { view: 'contracts' }
   | { view: 'upcoming' }
   | { view: 'account' }
@@ -9,10 +10,10 @@ export type Route =
 
 export function parseRoute(hash: string): Route {
   const name = hash.replace(/^#/, '')
-  if (name === 'upcoming' || name === 'account' || name === 'new') return { view: name }
+  if (name === 'contracts' || name === 'upcoming' || name === 'account' || name === 'new') return { view: name }
   const match = /^(contract|edit)-(.+)$/.exec(name)
   if (match) return { view: match[1] as 'contract' | 'edit', id: match[2]! }
-  return { view: 'contracts' }
+  return { view: 'overview' }
 }
 
 const subscribe = (notify: () => void) => {

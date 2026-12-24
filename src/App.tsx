@@ -8,7 +8,9 @@ import { Account, NewPassword } from './views/Account'
 import { ContractForm } from './views/ContractForm'
 import { ContractPage } from './views/ContractPage'
 import { ContractsPage } from './views/ContractsPage'
+import { OverviewPage } from './views/OverviewPage'
 import { SignIn } from './views/SignIn'
+import { Icon, type IconName } from './views/ui'
 import { UpcomingPage } from './views/UpcomingPage'
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
@@ -122,27 +124,36 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
         ) : (
           <ContractPage key={chosen.id} contract={chosen} today={today} onRemove={remove} />
         )
-      default:
+      case 'contracts':
         return <ContractsPage contracts={contracts} today={today} />
+      default:
+        return <OverviewPage contracts={contracts} today={today} />
     }
   }
 
-  const tab = (name: string, label: string, current: boolean) => (
-    <a href={`#${name}`} aria-current={current ? 'page' : undefined}>{label}</a>
+  const tab = (name: string, label: string, icon: IconName, current: boolean) => (
+    <a href={`#${name}`} aria-current={current ? 'page' : undefined}>
+      <Icon name={icon} />
+      {label}
+    </a>
   )
 
   return (
-    <>
-      <header className="top">
-        <div className="wrap">
-          <a className="brand" href="#contracts">Contract tracker</a>
-          <nav aria-label="Main">
-            {tab('contracts', 'Contracts', ['contracts', 'contract', 'edit', 'new'].includes(route.view))}
-            {tab('upcoming', 'Key dates', route.view === 'upcoming')}
-            {tab('account', 'Account', route.view === 'account')}
-          </nav>
-          <button className="link" onClick={signOut}>Sign out</button>
-        </div>
+    <div className="shell">
+      <header className="rail">
+        <a className="brand" href="#overview">
+          <Icon name="mark" />
+          Contract tracker
+        </a>
+        <nav aria-label="Main">
+          {tab('overview', 'Overview', 'overview', route.view === 'overview')}
+          {tab('contracts', 'Contracts', 'contracts', ['contracts', 'contract', 'edit', 'new'].includes(route.view))}
+          {tab('upcoming', 'Key dates', 'calendar', route.view === 'upcoming')}
+          {tab('account', 'Account', 'person', route.view === 'account')}
+        </nav>
+        <button className="link signout" onClick={signOut}>Sign out</button>
+      </header>
+      <div className="page">
         {backend.isDemo && (
           <p className="demo">
             <span>Preview with made-up contracts. Changes stay in this browser.</span>
@@ -157,8 +168,8 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
             </button>
           </p>
         )}
-      </header>
-      <main className="wrap">{page()}</main>
-    </>
+        <main>{page()}</main>
+      </div>
+    </div>
   )
 }
