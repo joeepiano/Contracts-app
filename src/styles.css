@@ -21,7 +21,6 @@
   --renews-soft: light-dark(#e7edfd, #1c2a4d);
   --expires-soft: light-dark(#fce8ed, #40202c);
   --ends-soft: light-dark(#eceff0, #26343a);
-  --warn-ink: light-dark(#8a4b00, #f2b75c);
   --error: light-dark(#b01744, #ff8aa8);
 }
 :root[data-theme='light'] { color-scheme: light; }
@@ -192,9 +191,6 @@ textarea { resize: vertical; }
 .contracts td small { white-space: nowrap; }
 .term-bar { display: block; width: 100%; max-width: 110px; height: 5px; margin-top: 7px; border-radius: 3px; background: var(--teal-soft); overflow: hidden; }
 .term-bar span { display: block; height: 100%; background: var(--teal); }
-.soon { display: inline-block; margin: -5px -9px; padding: 5px 9px; border-radius: 8px; background: var(--notice-soft); font-weight: 650; }
-.soon .icon { width: 16px; height: 16px; margin-inline-end: 5px; vertical-align: -3px; color: var(--notice); }
-.soon small { color: var(--warn-ink); }
 
 /* Key dates */
 .month { margin-top: 30px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; }
@@ -280,7 +276,6 @@ legend small { margin-top: 4px; line-height: 1.4; }
   .contracts tr > :first-child { padding-inline-start: 0 !important; }
   .contracts tbody tr > * { padding: 0; border: 0; }
   .contracts td::before { content: attr(data-label); display: block; font-size: 0.875rem; color: var(--muted); }
-  .soon { margin-block: 0; }
 }
 @media (max-width: 860px) {
   .overview, .where-body, .facts, fieldset { grid-template-columns: minmax(0, 1fr); }

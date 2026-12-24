@@ -5,11 +5,11 @@ import {
 } from '../lib/contracts'
 import { countryName, describeTerritory } from '../lib/countries'
 import { canDownload, downloadCsv, toCsv } from '../lib/csv'
-import { daysBetween, showDay, showDistance, type Day } from '../lib/dates'
+import { showDay, showDistance, type Day } from '../lib/dates'
 import { CountryOptions } from './CountryOptions'
-import { ExclusivityMark, Icon, StatusMark, TermBar } from './ui'
+import { ExclusivityMark, StatusMark, TermBar } from './ui'
 
-type SortKey = 'counterparty' | 'end' | 'notice'
+type SortKey = 'counterparty' | 'end'
 interface Filters {
   text: string
   status: Status | 'all'
@@ -32,18 +32,6 @@ function EndCell({ t, today }: { t: Timeline; today: Day }) {
   )
 }
 
-function NoticeCell({ t, today }: { t: Timeline; today: Day }) {
-  if (!t.noticeBy || t.status === 'expired') return <span className="quiet">None</span>
-  if (t.noticeBy < today) return <span className="quiet">{t.nextNoticeBy ? 'Passed, will renew' : 'Passed'}</span>
-  const soon = daysBetween(today, t.noticeBy) <= 30
-  return (
-    <span className={soon ? 'soon' : undefined}>
-      <span className="nowrap">{soon && <Icon name="notice" />}{showDay(t.noticeBy)}</span>
-      <small>{showDistance(today, t.noticeBy)}</small>
-    </span>
-  )
-}
-
 export function ContractsPage({ contracts, today }: { contracts: Contract[]; today: Day }) {
   const [filters, setFiltersState] = useState(remembered.filters)
   const [sort, setSortState] = useState(remembered.sort)
@@ -59,7 +47,6 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
 
   const rows = useMemo(() => {
     const words = filters.text.toLowerCase().split(/\s+/).filter(Boolean)
-    const noticeOrder = (t: Timeline) => (t.noticeBy && t.noticeBy >= today && t.status !== 'expired' ? t.noticeBy : '9999')
     return contracts
       .map((c) => ({ c, t: timeline(c, today) }))
       .filter(({ c, t }) => {
@@ -72,7 +59,6 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
       .sort((a, b) => {
         const byName = a.c.counterparty.localeCompare(b.c.counterparty) || (a.c.start_date ?? '').localeCompare(b.c.start_date ?? '')
         if (sort === 'counterparty') return byName
-        if (sort === 'notice') return noticeOrder(a.t).localeCompare(noticeOrder(b.t)) || byName
         return (a.t.end ?? '9999').localeCompare(b.t.end ?? '9999') || byName
       })
   }, [contracts, filters, sort, today])
@@ -153,7 +139,6 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
               {heading('counterparty', 'Contract')}
               <th scope="col">Status</th>
               {heading('end', 'Expiry')}
-              {heading('notice', 'Give notice by')}
               <th scope="col">Exclusivity</th>
               <th scope="col">Countries</th>
               <th scope="col">Payment terms</th>
@@ -168,7 +153,6 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
                 </th>
                 <td data-label="Status"><div><StatusMark status={t.status} /></div></td>
                 <td data-label="Expiry"><div><EndCell t={t} today={today} /></div></td>
-                <td data-label="Give notice by"><div><NoticeCell t={t} today={today} /></div></td>
                 <td data-label="Exclusivity"><div><ExclusivityMark value={c.exclusivity} /></div></td>
                 <td data-label="Countries"><div>{describeTerritory(c, 3)}</div></td>
                 <td data-label="Payment terms"><div>{c.payment_terms || <span className="quiet">Not entered</span>}</div></td>
