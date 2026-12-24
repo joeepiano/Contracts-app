@@ -9,7 +9,7 @@ import { emptyProject, findProjectProblems, knownName, listPartners } from '../s
 import { addMonths, daysBetween, showDistance } from '../src/lib/dates'
 
 const make = (fields: Partial<Contract>): Contract => ({
-  ...emptyContract(), id: 'x', counterparty: 'A', title: 'B', countries: ['FR'], ...fields,
+  ...emptyContract(), id: 'x', counterparty: 'A', countries: ['FR'], ...fields,
 })
 const TODAY = '2026-12-24'
 
@@ -103,6 +103,8 @@ describe('saving and exporting', () => {
   it('catches mistakes', () => {
     const p = findProblems(make({ counterparty: ' ', start_date: '2027-01-01', end_date: '2026-01-01', countries: [], file_url: 'javascript:alert(1)' }))
     expect(Object.keys(p).sort()).toEqual(['counterparty', 'countries', 'end_date', 'file_url'])
+    expect(findProblems(make({ signatory_email: 'ana@' }))).toHaveProperty('signatory_email')
+    expect(findProblems(make({ signatory_email: 'ana@example.com' }))).toEqual({})
     expect(findProblems(make({ auto_renews: true }))).toHaveProperty('renewal_months')
   })
   it('only opens web links', () => {
@@ -110,7 +112,7 @@ describe('saving and exporting', () => {
     expect(safeLink('https://example.com/a.pdf')).toBe('https://example.com/a.pdf')
   })
   it('writes safe spreadsheet cells', () => {
-    const csv = toCsv([make({ counterparty: '=1+1', title: 'Say "hi", ok' })], TODAY)
+    const csv = toCsv([make({ counterparty: '=1+1', signatory_name: 'Say "hi", ok' })], TODAY)
     expect(csv).toContain(`'=1+1,"Say ""hi"", ok"`)
   })
 })

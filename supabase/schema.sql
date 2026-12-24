@@ -9,10 +9,9 @@ create table public.team_members (
 
 create table public.contracts (
   id uuid primary key default gen_random_uuid(),
-  title text not null check (title <> ''),
   counterparty text not null check (counterparty <> ''),
-  kind text not null default '',
-  owner text not null default '',
+  signatory_name text not null default '',
+  signatory_email text not null default '',
   start_date date,
   end_date date,
   auto_renews boolean not null default false,

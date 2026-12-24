@@ -15,7 +15,7 @@ const toText = (rows: (string | number | null)[][]) => rows.map((row) => row.map
 
 export function toCsv(contracts: Contract[], today: Day): string {
   const header = [
-    'Counterparty', 'Contract', 'Type', 'Our owner', 'Status', 'Start date', 'End date in contract', 'Current term ends',
+    'Contract with', 'Signatory name', 'Signatory email', 'Status', 'Start date', 'End date in contract', 'Current term ends',
     'Renews automatically', 'Renewal months', 'Notice days', 'Give notice by', 'Ended on', 'Exclusivity',
     'Exclusivity details', 'Worldwide', 'Countries (exceptions if worldwide)', 'Payment terms',
     'Minimum commitments', 'Termination terms', 'Uploaded file', 'File link', 'Notes',
@@ -23,7 +23,7 @@ export function toCsv(contracts: Contract[], today: Day): string {
   const rows = contracts.map((c) => {
     const t = timeline(c, today)
     return [
-      c.counterparty, c.title, c.kind, c.owner, STATUS_LABELS[t.status], c.start_date, c.end_date, t.end,
+      c.counterparty, c.signatory_name, c.signatory_email, STATUS_LABELS[t.status], c.start_date, c.end_date, t.end,
       c.auto_renews ? 'Yes' : 'No', c.renewal_months, c.notice_days, t.noticeBy, c.ended_on,
       EXCLUSIVITY_LABELS[c.exclusivity], c.exclusivity_note, c.worldwide ? 'Yes' : 'No',
       c.countries.map(countryName).join('; '), c.payment_terms,

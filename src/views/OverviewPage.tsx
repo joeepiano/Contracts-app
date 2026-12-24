@@ -32,7 +32,7 @@ function NextUp({ next, today }: { next: KeyDate | undefined; today: Day }) {
       <div>
         <p>Next key date</p>
         <h1>{c.counterparty}</h1>
-        <p>{c.title}{c.owner && `, owned by ${c.owner}`}</p>
+        {c.signatory_name && <p>Signatory: {c.signatory_name}</p>}
         <p className="meaning"><KindTag kind={kind} /> {meaning}</p>
         <a className="button light" href={`#contract-${c.id}`}>Open the contract</a>
       </div>

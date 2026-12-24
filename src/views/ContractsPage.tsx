@@ -70,11 +70,11 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
         if (filters.status !== 'all' && t.status !== filters.status) return false
         if (filters.exclusivity !== 'all' && c.exclusivity !== filters.exclusivity) return false
         if (filters.country && !canSellIn(c, filters.country)) return false
-        const haystack = [c.counterparty, c.title, c.kind, c.owner, c.payment_terms, c.notes].join(' ').toLowerCase()
+        const haystack = [c.counterparty, c.signatory_name, c.signatory_email, c.payment_terms, c.notes].join(' ').toLowerCase()
         return words.every((word) => haystack.includes(word))
       })
       .sort((a, b) => {
-        const byName = a.c.counterparty.localeCompare(b.c.counterparty) || a.c.title.localeCompare(b.c.title)
+        const byName = a.c.counterparty.localeCompare(b.c.counterparty) || (a.c.start_date ?? '').localeCompare(b.c.start_date ?? '')
         if (sort === 'counterparty') return byName
         if (sort === 'notice') return noticeOrder(a.t).localeCompare(noticeOrder(b.t)) || byName
         return (a.t.end ?? '9999').localeCompare(b.t.end ?? '9999') || byName
@@ -124,7 +124,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
       <div className="filters">
         <label className="field grow">
           <span>Search</span>
-          <input type="search" placeholder="Name, owner, payment terms…" value={filters.text} onChange={(e) => setFilters({ text: e.target.value })} />
+          <input type="search" placeholder="Company, signatory, payment terms…" value={filters.text} onChange={(e) => setFilters({ text: e.target.value })} />
         </label>
         <label className="field">
           <span>Exclusivity</span>
@@ -168,7 +168,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
               <tr key={c.id}>
                 <th scope="row">
                   <a href={`#contract-${c.id}`}>{c.counterparty}</a>
-                  <small>{c.title}</small>
+                  {c.signatory_name && <small>{c.signatory_name}</small>}
                 </th>
                 <td data-label="Status"><div><StatusMark status={t.status} /></div></td>
                 <td data-label="Expiry or renewal"><div><EndCell t={t} today={today} /></div></td>

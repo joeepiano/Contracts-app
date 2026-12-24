@@ -4,8 +4,6 @@ import { emptyContract, EXCLUSIVITY_LABELS, findProblems, type Contract, type Ex
 import { CountryPicker } from './CountryPicker'
 import { FileField } from './FileField'
 
-const KINDS = ['Distribution', 'Reseller', 'Agency', 'Licence', 'Supply', 'Sales channel', 'Services', 'Confidentiality']
-
 const trimmed = (c: Contract): Contract =>
   Object.fromEntries(Object.entries(c).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as unknown as Contract
 
@@ -67,8 +65,8 @@ export function ContractForm(props: {
     </label>
   )
   type TextKey = { [K in keyof Contract]: Contract[K] extends string ? K : never }[keyof Contract]
-  const text = (key: TextKey, label: string, hint?: string, list?: string) =>
-    field(key, label, <input value={c[key]} list={list} aria-invalid={!!problems[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
+  const text = (key: TextKey, label: string, hint?: string) =>
+    field(key, label, <input value={c[key]} aria-invalid={!!problems[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
   const area = (key: TextKey, label: string, hint?: string) =>
     field(key, label, <textarea rows={3} value={c[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
   const date = (key: 'start_date' | 'end_date' | 'ended_on', label: string, hint?: string) =>
@@ -84,7 +82,6 @@ export function ContractForm(props: {
       hint,
     )
 
-  const owners = [...new Set(props.contracts.map((x) => x.owner).filter(Boolean))].sort()
   const back = props.contract ? `#contract-${props.contract.id}` : '#contracts'
 
   return (
@@ -92,16 +89,13 @@ export function ContractForm(props: {
       <h1>{props.contract ? `Edit ${props.contract.counterparty}` : 'Add a contract'}</h1>
 
       <fieldset>
-        <legend>The contract<small>Who it is with, and who looks after it on our side.</small></legend>
+        <legend>The contract<small>Who it is with, and who signed it for them.</small></legend>
         <div className="fields">
         <div className="grid">
-          {text('counterparty', 'Who is it with?')}
-          {text('title', 'Contract name')}
-          {text('kind', 'Type', undefined, 'kinds')}
-          {text('owner', 'Our owner', undefined, 'owners')}
+          {text('counterparty', 'Contract with')}
+          {text('signatory_name', 'Signatory Name')}
+          {text('signatory_email', 'Signatory Email Address')}
         </div>
-        <datalist id="kinds">{KINDS.map((k) => <option key={k} value={k} />)}</datalist>
-        <datalist id="owners">{owners.map((k) => <option key={k} value={k} />)}</datalist>
         </div>
       </fieldset>
 

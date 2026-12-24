@@ -56,10 +56,10 @@ export function UpcomingPage({ contracts, today }: { contracts: Contract[]; toda
               <li key={k.contract.id + k.kind} className={daysBetween(today, k.day) <= 30 ? 'near' : undefined}>
                 <strong className="day">{Number(k.day.slice(8))}</strong>
                 <div>
-                  <a href={`#contract-${k.contract.id}`}>{k.contract.counterparty}</a>, {k.contract.title}
+                  <a href={`#contract-${k.contract.id}`}>{k.contract.counterparty}</a>
                   <small>
                     {explain(k)}
-                    {k.contract.owner && ` Owner: ${k.contract.owner}.`}
+                    {k.contract.signatory_name && ` Signatory: ${k.contract.signatory_name}.`}
                   </small>
                 </div>
                 <div className="due">

@@ -6,10 +6,10 @@ export type Exclusivity = 'exclusive' | 'partial' | 'project' | 'non_exclusive' 
 /** One row of the "contracts" table. Field names match the database columns. */
 export interface Contract extends FileFields {
   id: string
-  title: string
   counterparty: string
-  kind: string
-  owner: string
+  /** Who signed for the other side. */
+  signatory_name: string
+  signatory_email: string
   start_date: Day | null
   /** Last day of the term written in the contract. Null means it has no fixed end. */
   end_date: Day | null
@@ -169,7 +169,8 @@ export type Problems = Partial<Record<keyof Contract, string>>
 export function findProblems(c: Contract): Problems {
   const p: Problems = {}
   if (!c.counterparty.trim()) p.counterparty = 'Enter who the contract is with.'
-  if (!c.title.trim()) p.title = 'Enter a name for the contract.'
+  if (c.signatory_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.signatory_email.trim()))
+    p.signatory_email = 'Enter a full email address, such as name@company.com.'
   if (c.start_date && c.end_date && c.end_date < c.start_date) p.end_date = 'The end is before the start.'
   if (c.auto_renews && !c.end_date) p.end_date = 'Enter the date the current term ends, so renewals can be worked out.'
   if (c.auto_renews && !(c.renewal_months && Number.isInteger(c.renewal_months) && c.renewal_months > 0 && c.renewal_months <= 600))
@@ -186,10 +187,9 @@ export function findProblems(c: Contract): Problems {
 
 export const emptyContract = (): Contract => ({
   id: '',
-  title: '',
   counterparty: '',
-  kind: '',
-  owner: '',
+  signatory_name: '',
+  signatory_email: '',
   start_date: null,
   end_date: null,
   auto_renews: false,

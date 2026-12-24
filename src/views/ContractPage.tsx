@@ -90,7 +90,7 @@ export function ContractPage(props: {
       <div className="title-row">
         <div>
           <h1>{c.counterparty}</h1>
-          <p className="subtitle">{c.title} <StatusMark status={t.status} /> <a href={partnerLink(props.partner.key)}>Partner portfolio</a></p>
+          <p className="subtitle"><StatusMark status={t.status} /> <a href={partnerLink(props.partner.key)}>Partner portfolio</a></p>
         </div>
         <div className="actions">
           <button className="button" onClick={() => dialog.current?.showModal()}>Delete</button>
@@ -146,8 +146,10 @@ export function ContractPage(props: {
         <section className="panel full">
           <h2>Other details</h2>
           <dl>
-            <Row label="Type">{c.kind}</Row>
-            <Row label="Our owner">{c.owner}</Row>
+            <Row label="Signatory name">{c.signatory_name}</Row>
+            <Row label="Signatory email">
+              {c.signatory_email && <a href={`mailto:${encodeURIComponent(c.signatory_email)}`}>{c.signatory_email}</a>}
+            </Row>
             <Row label="Ending it early">{c.termination_terms}</Row>
             <Row label="Signed contract">{(c.file_path || c.file_url) && <FileLinks value={c} openFile={props.actions.openFile} />}</Row>
             <Row label="Notes">{c.notes}</Row>
@@ -158,7 +160,7 @@ export function ContractPage(props: {
       <dialog ref={dialog} aria-labelledby="delete-title">
         <h2 id="delete-title">Delete this contract?</h2>
         <p>
-          This removes {c.counterparty}, {c.title} for the whole team and can’t be undone. If the contract just finished, edit
+          This removes the contract with {c.counterparty} for the whole team and can’t be undone. If the contract just finished, edit
           it and enter the date it ended instead.
         </p>
         {error && <p className="problem" role="alert">{error}</p>}

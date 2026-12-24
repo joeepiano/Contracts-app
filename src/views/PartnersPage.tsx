@@ -77,7 +77,7 @@ export function PartnerPage({ partner, today, actions }: { partner: Partner; tod
                 const t = timeline(c, today)
                 return (
                   <li key={c.id}>
-                    <div><a href={`#contract-${c.id}`}>{c.title}</a><small>{describeTerritory(c, 4)}</small></div>
+                    <div><a href={`#contract-${c.id}`}>{c.start_date ? `Contract from ${showDay(c.start_date)}` : 'Contract, start date not entered'}</a><small>{describeTerritory(c, 4)}</small></div>
                     <StatusMark status={t.status} />
                     <ExclusivityMark value={c.exclusivity} />
                     <span>{t.end ? `${t.endKind === 'renews' ? 'Renews' : t.end < today ? 'Ended' : 'Ends'} ${showDay(t.end)}` : 'No end date'}</span>
