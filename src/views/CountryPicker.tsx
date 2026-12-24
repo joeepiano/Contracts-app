@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { COUNTRIES, countryName, GROUPS } from '../lib/countries'
+import { countryName, GROUPS } from '../lib/countries'
+import { CountryOptions } from './CountryOptions'
 
 export function CountryPicker(props: {
   worldwide: boolean
@@ -35,12 +36,11 @@ export function CountryPicker(props: {
           }}
         >
           <option value="">Choose…</option>
-          <optgroup label="Regions">
-            {GROUPS.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}
-          </optgroup>
-          <optgroup label="Countries">
-            {COUNTRIES.filter((x) => !countries.includes(x.code)).map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-          </optgroup>
+          <CountryOptions without={countries}>
+            <optgroup label="Regions">
+              {GROUPS.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}
+            </optgroup>
+          </CountryOptions>
         </select>
         {props.problem && <em className="problem">{props.problem}</em>}
       </label>

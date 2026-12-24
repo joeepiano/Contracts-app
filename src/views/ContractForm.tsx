@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { messageOf } from '../App'
 import { emptyContract, EXCLUSIVITY_LABELS, findProblems, type Contract, type Exclusivity, type Problems } from '../lib/contracts'
 import { CountryPicker } from './CountryPicker'
+import { FileField } from './FileField'
 
 const KINDS = ['Distribution', 'Reseller', 'Agency', 'Licence', 'Supply', 'Sales channel', 'Services', 'Confidentiality']
 
@@ -11,9 +12,10 @@ const trimmed = (c: Contract): Contract =>
 export function ContractForm(props: {
   contracts: Contract[]
   contract?: Contract
-  onSave: (contract: Contract) => Promise<void>
+  onSave: (contract: Contract, file: File | null) => Promise<void>
 }) {
   const [c, setC] = useState<Contract>(() => props.contract ?? emptyContract())
+  const [file, setFile] = useState<File | null>(null)
   const [problems, setProblems] = useState<Problems>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,7 +51,7 @@ export function ContractForm(props: {
     }
     setBusy(true)
     try {
-      await props.onSave(clean)
+      await props.onSave(clean, file)
     } catch (problem) {
       setError(`Not saved: ${messageOf(problem)}`)
       setBusy(false)
@@ -71,12 +73,12 @@ export function ContractForm(props: {
     field(key, label, <textarea rows={3} value={c[key]} onChange={(e) => set(key, e.target.value as never)} />, hint)
   const date = (key: 'start_date' | 'end_date' | 'ended_on', label: string, hint?: string) =>
     field(key, label, <input type="date" value={c[key] ?? ''} aria-invalid={!!problems[key]} onChange={(e) => set(key, e.target.value || null)} />, hint)
-  const number = (key: 'renewal_months' | 'notice_days' | 'value', label: string, hint?: string) =>
+  const number = (key: 'renewal_months' | 'notice_days', label: string, hint?: string) =>
     field(
       key,
       label,
       <input
-        type="number" min={0} step={key === 'value' ? 'any' : 1} value={c[key] ?? ''} aria-invalid={!!problems[key]}
+        type="number" min={0} step={1} value={c[key] ?? ''} aria-invalid={!!problems[key]}
         onChange={(e) => set(key, e.target.value === '' ? null : Number(e.target.value))}
       />,
       hint,
@@ -104,7 +106,7 @@ export function ContractForm(props: {
       </fieldset>
 
       <fieldset>
-        <legend>Dates<small>These work out the status, renewals and notice deadline.</small></legend>
+        <legend>Dates and notice<small>These work out the status, renewals and notice deadline.</small></legend>
         <div className="fields">
         <div className="grid">
           {date('start_date', 'Start date')}
@@ -116,7 +118,7 @@ export function ContractForm(props: {
         </label>
         <div className="grid">
           {c.auto_renews && number('renewal_months', 'Each renewal lasts (months)')}
-          {number('notice_days', 'Notice period (days before the end)', 'Leave empty if there is none.')}
+          {number('notice_days', 'Notice period (days)', 'How long before the end notice must be given. Leave empty if there is none.')}
           {date('ended_on', 'Ended early or notice given: last day', 'Only fill this in once it is ending.')}
         </div>
         </div>
@@ -151,17 +153,27 @@ export function ContractForm(props: {
       </fieldset>
 
       <fieldset>
-        <legend>Money<small>How and when we pay or get paid.</small></legend>
+        <legend>Payment<small>How and when we pay or get paid.</small></legend>
         <div className="fields">
         {text('payment_terms', 'Payment terms', 'For example: Net 60 from invoice date')}
-        <div className="grid">
-          {number('value', 'Contract value')}
-          {field(
-            'currency',
-            'Currency',
-            <input value={c.currency} maxLength={3} aria-invalid={!!problems.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} />,
-          )}
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Signed contract<small>Upload it here, or link to where it is kept.</small></legend>
+        <div className="fields">
+          <FileField
+            value={c} file={file} problem={problems.file_url}
+            onFile={(next) => {
+              touched.current = true
+              setFile(next)
+            }}
+            onRemove={() => {
+              set('file_path', '')
+              set('file_name', '')
+            }}
+            onLink={(url) => set('file_url', url)}
+          />
         </div>
       </fieldset>
 
@@ -169,7 +181,6 @@ export function ContractForm(props: {
         <legend>Other details<small>Anything else worth finding quickly.</small></legend>
         <div className="fields">
         {area('termination_terms', 'How it can be ended early')}
-        {text('file_url', 'Link to the signed file')}
         {area('notes', 'Notes')}
         </div>
       </fieldset>

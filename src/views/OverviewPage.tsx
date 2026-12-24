@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { canSellIn, keyDates, sellingRights, timeline, type Contract, type KeyDate } from '../lib/contracts'
 import { COUNTRIES, countryName } from '../lib/countries'
+import { isCurrent, partnerKey, PROJECT_RIGHT_LABELS, type Project } from '../lib/projects'
+import { partnerLink } from '../lib/router'
 import { addDays, addMonths, daysBetween, showDay, showDistance, type Day } from '../lib/dates'
+import { CountryOptions } from './CountryOptions'
 import { at, ExclusivityMark, Icon, KIND_LABELS, KindTag, position, wide } from './ui'
 import { MapLegend, WorldMap } from './WorldMap'
 
@@ -105,11 +108,13 @@ function YearAhead({ contracts, today }: { contracts: Contract[]; today: Day }) 
   )
 }
 
-function WhereWeSell({ contracts }: { contracts: Contract[] }) {
+function WhereWeSell({ contracts, projects }: { contracts: Contract[]; projects: Project[] }) {
+  // "projects" holds only letters that are still valid.
   const [country, setCountry] = useState('')
   const rights = useMemo(() => sellingRights(contracts, CODES), [contracts])
   const count = (right: string) => [...rights.values()].filter((r) => r === right).length
   const allowed = country ? contracts.filter((c) => canSellIn(c, country)) : []
+  const letters = country ? projects.filter((p) => p.country === country) : []
 
   return (
     <section className="panel where">
@@ -124,7 +129,7 @@ function WhereWeSell({ contracts }: { contracts: Contract[] }) {
             <span>Check a country</span>
             <select value={country} onChange={(e) => setCountry(e.target.value)}>
               <option value="">Choose, or click the map</option>
-              {COUNTRIES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+              <CountryOptions />
             </select>
           </label>
           {country ? (
@@ -138,6 +143,19 @@ function WhereWeSell({ contracts }: { contracts: Contract[] }) {
                   </li>
                 ))}
               </ul>
+              {letters.length > 0 && (
+                <>
+                  <p className="covering-head">For single projects only:</p>
+                  <ul className="covering">
+                    {letters.map((p) => (
+                      <li key={p.id}>
+                        <span><a href={partnerLink(partnerKey(p.partner))}>{p.partner}</a>, {p.name}</span>
+                        <span>{PROJECT_RIGHT_LABELS[p.kind]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           ) : (
             <p>
@@ -150,12 +168,13 @@ function WhereWeSell({ contracts }: { contracts: Contract[] }) {
   )
 }
 
-export function OverviewPage({ contracts, today }: { contracts: Contract[]; today: Day }) {
+export function OverviewPage(props: { contracts: Contract[]; projects: Project[]; today: Day }) {
+  const { contracts, projects, today } = props
   const active = contracts.filter((c) => timeline(c, today).status === 'active')
   const soon = keyDates(contracts, today, addDays(today, 90))
   const count = (...kinds: KeyDate['kind'][]) => soon.filter((k) => kinds.includes(k.kind)).length
 
-  if (contracts.length === 0)
+  if (contracts.length === 0 && projects.length === 0)
     return (
       <div className="empty">
         <h1>No contracts yet</h1>
@@ -174,7 +193,7 @@ export function OverviewPage({ contracts, today }: { contracts: Contract[]; toda
         <a href="#upcoming" className="expires"><Icon name="expires" /><strong>{count('expires', 'ends')}</strong><span>expiring or ending in 90 days</span></a>
       </section>
       <YearAhead contracts={contracts} today={today} />
-      <WhereWeSell contracts={active} />
+      <WhereWeSell contracts={active} projects={projects.filter((p) => isCurrent(p, today))} />
     </div>
   )
 }

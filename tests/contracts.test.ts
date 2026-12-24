@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { sampleContracts } from '../src/data/sample'
-import { canSellIn, emptyContract, findProblems, keyDates, safeLink, sellingRights, timeline, type Contract } from '../src/lib/contracts'
-import { countryName, COUNTRIES, describeTerritory, GROUPS } from '../src/lib/countries'
-import { toCsv } from '../src/lib/csv'
+import { sampleContracts, sampleProjects } from '../src/data/sample'
+import { canSellIn, emptyContract, findProblems, keyDates, sellingRights, timeline, type Contract } from '../src/lib/contracts'
+import { countryName, COUNTRIES, describeTerritory, GROUPS, MAIN_COUNTRIES } from '../src/lib/countries'
+import { saveWithFile } from '../src/data/saveWithFile'
+import { projectsToCsv, toCsv } from '../src/lib/csv'
+import { findFileProblem, safeLink } from '../src/lib/files'
+import { emptyProject, findProjectProblems, knownName, listPartners } from '../src/lib/projects'
 import { addMonths, daysBetween, showDistance } from '../src/lib/dates'
 
 const make = (fields: Partial<Contract>): Contract => ({
@@ -85,7 +88,7 @@ describe('countries', () => {
   it('knows every country it uses', () => {
     const codes = new Set(COUNTRIES.map((c) => c.code))
     expect(codes.size).toBe(COUNTRIES.length)
-    for (const code of [...GROUPS.flatMap((g) => g.codes), ...sampleContracts(TODAY).flatMap((c) => c.countries)])
+    for (const code of [...MAIN_COUNTRIES, ...GROUPS.flatMap((g) => g.codes), ...sampleContracts(TODAY).flatMap((c) => c.countries)])
       expect(codes.has(code), code).toBe(true)
     for (const { code } of COUNTRIES) expect(countryName(code)).not.toBe(code)
   })
@@ -95,6 +98,7 @@ describe('saving and exporting', () => {
   it('accepts every sample contract, on any day', () => {
     for (const day of [TODAY, '2028-02-29', '2027-03-31'])
       for (const c of sampleContracts(day)) expect(findProblems(c), c.counterparty).toEqual({})
+    for (const p of sampleProjects(TODAY)) expect(findProjectProblems(p)).toEqual({})
   })
   it('catches mistakes', () => {
     const p = findProblems(make({ counterparty: ' ', start_date: '2027-01-01', end_date: '2026-01-01', countries: [], file_url: 'javascript:alert(1)' }))
@@ -108,5 +112,51 @@ describe('saving and exporting', () => {
   it('writes safe spreadsheet cells', () => {
     const csv = toCsv([make({ counterparty: '=1+1', title: 'Say "hi", ok' })], TODAY)
     expect(csv).toContain(`'=1+1,"Say ""hi"", ok"`)
+  })
+})
+
+describe('files', () => {
+  const MB = 1024 * 1024
+  it('allows 10 MB and asks to compress anything over it', () => {
+    expect(findFileProblem({ name: 'a.PDF', size: 10 * MB })).toBeNull()
+    expect(findFileProblem({ name: 'a.pdf', size: 10 * MB + 1 })).toMatch(/10\.1 MB.*Compress/)
+  })
+  it('refuses other kinds of file', () => {
+    expect(findFileProblem({ name: 'a.html', size: 5 })).toMatch(/PDF/)
+    expect(findFileProblem({ name: 'constructor', size: 5 })).toMatch(/PDF/)
+    expect(findFileProblem({ name: 'a.constructor', size: 5 })).toMatch(/PDF/)
+  })
+
+  const attempt = async (fails: boolean, file: File | null, item = make({ file_path: 'old', file_name: 'old.pdf' })) => {
+    const deleted: string[] = []
+    const store = { uploadFile: async () => 'new', deleteFile: async (path: string) => void deleted.push(path) }
+    const saved = await saveWithFile(store, item, 'old', file, async (x) => {
+      if (fails) throw new Error('no')
+      return x
+    }).catch(() => null)
+    return { deleted, path: saved?.file_path, name: saved?.file_name }
+  }
+  const file = new File(['x'], 'letter.pdf')
+  it('deletes the old file only after the new one is saved', async () => {
+    expect(await attempt(false, file)).toEqual({ deleted: ['old'], path: 'new', name: 'letter.pdf' })
+    expect(await attempt(true, file)).toEqual({ deleted: ['new'], path: undefined, name: undefined })
+    expect(await attempt(false, null)).toEqual({ deleted: [], path: 'old', name: 'old.pdf' })
+    expect(await attempt(false, null, make({}))).toMatchObject({ deleted: ['old'], path: '' })
+  })
+})
+
+describe('partners', () => {
+  const projects = [{ ...emptyProject('acme  ltd'), id: 'p' }, { ...emptyProject('Zed'), id: 'q' }]
+  const partners = listPartners([make({ counterparty: 'Acme Ltd' })], projects)
+  it('groups contracts and projects by name, whatever the spacing and capitals', () => {
+    expect(partners.map((p) => [p.name, p.contracts.length, p.projects.length])).toEqual([['Acme Ltd', 1, 1], ['Zed', 0, 1]])
+    expect(knownName(partners, ' ACME LTD ')).toBe('Acme Ltd')
+    expect(knownName(partners, ' New ')).toBe('New')
+  })
+  it('needs a partner and a project name', () => {
+    expect(Object.keys(findProjectProblems(emptyProject()))).toEqual(['partner', 'name'])
+  })
+  it('exports projects', () => {
+    expect(projectsToCsv([{ ...emptyProject('A'), name: 'Tower', country: 'AE' }])).toContain('A,Tower,Authorization,United Arab Emirates')
   })
 })

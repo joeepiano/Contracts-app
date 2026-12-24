@@ -20,15 +20,15 @@ create table public.contracts (
   notice_days integer check (notice_days between 0 and 3650),
   ended_on date,
   exclusivity text not null default 'not_stated'
-    check (exclusivity in ('exclusive', 'partial', 'non_exclusive', 'not_stated')),
+    check (exclusivity in ('exclusive', 'partial', 'project', 'non_exclusive', 'not_stated')),
   exclusivity_note text not null default '',
   worldwide boolean not null default false,
   countries text[] not null default '{}',
   payment_terms text not null default '',
-  value numeric check (value >= 0),
-  currency text not null default 'USD',
   minimums text not null default '',
   termination_terms text not null default '',
+  file_path text not null default '',
+  file_name text not null default '',
   file_url text not null default '' check (file_url = '' or file_url ~* '^https?://'),
   notes text not null default '',
   created_at timestamptz not null default now(),
@@ -38,7 +38,24 @@ create table public.contracts (
   check (not auto_renews or (end_date is not null and renewal_months is not null))
 );
 
-create function public.stamp_contract() returns trigger
+-- Letters that give rights for one named project instead of a whole country.
+create table public.projects (
+  id uuid primary key default gen_random_uuid(),
+  partner text not null check (partner <> ''),
+  name text not null check (name <> ''),
+  kind text not null check (kind in ('authorization', 'exclusivity')),
+  country text not null default '',
+  valid_until date,
+  notes text not null default '',
+  file_path text not null default '',
+  file_name text not null default '',
+  file_url text not null default '' check (file_url = '' or file_url ~* '^https?://'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid() references auth.users (id) on delete set null
+);
+
+create function public.stamp_change() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.updated_at := now();
@@ -46,8 +63,10 @@ begin
   return new;
 end $$;
 
-create trigger stamp_contract before insert or update on public.contracts
-  for each row execute function public.stamp_contract();
+create trigger stamp_change before insert or update on public.contracts
+  for each row execute function public.stamp_change();
+create trigger stamp_change before insert or update on public.projects
+  for each row execute function public.stamp_change();
 
 -- Runs with the owner's rights so it can read the team list, which nobody can read directly.
 create function public.is_team_member() returns boolean
@@ -60,13 +79,37 @@ grant execute on function public.is_team_member() to authenticated;
 
 alter table public.team_members enable row level security;
 alter table public.contracts enable row level security;
+alter table public.projects enable row level security;
 
 -- No policy on team_members: it can only be changed from the Supabase dashboard.
 revoke all on public.team_members from anon, authenticated;
-revoke all on public.contracts from anon, authenticated;
-grant select, insert, update, delete on public.contracts to authenticated;
+revoke all on public.contracts, public.projects from anon, authenticated;
+grant select, insert, update, delete on public.contracts, public.projects to authenticated;
 
 create policy "Team members manage contracts" on public.contracts
   for all to authenticated
   using ((select public.is_team_member()))
   with check ((select public.is_team_member()));
+
+create policy "Team members manage projects" on public.projects
+  for all to authenticated
+  using ((select public.is_team_member()))
+  with check ((select public.is_team_member()));
+
+-- Uploaded contracts and letters. Private, at most 10 MB each, and only these file types.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'contract-files', 'contract-files', false, 10485760,
+  array['application/pdf', 'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png']
+);
+
+create policy "Team members read contract files" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'contract-files' and (select public.is_team_member()));
+create policy "Team members add contract files" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'contract-files' and (select public.is_team_member()));
+create policy "Team members delete contract files" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'contract-files' and (select public.is_team_member()));

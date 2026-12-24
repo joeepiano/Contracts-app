@@ -1,9 +1,10 @@
 import { addDays, addMonths, type Day } from './dates'
+import { LINK_PROBLEM, NO_FILE, safeLink, type FileFields } from './files'
 
-export type Exclusivity = 'exclusive' | 'partial' | 'non_exclusive' | 'not_stated'
+export type Exclusivity = 'exclusive' | 'partial' | 'project' | 'non_exclusive' | 'not_stated'
 
 /** One row of the "contracts" table. Field names match the database columns. */
-export interface Contract {
+export interface Contract extends FileFields {
   id: string
   title: string
   counterparty: string
@@ -25,17 +26,15 @@ export interface Contract {
   worldwide: boolean
   countries: string[]
   payment_terms: string
-  value: number | null
-  currency: string
   minimums: string
   termination_terms: string
-  file_url: string
   notes: string
 }
 
 export const EXCLUSIVITY_LABELS: Record<Exclusivity, string> = {
   exclusive: 'Exclusive',
   partial: 'Partly exclusive',
+  project: 'By project',
   non_exclusive: 'Not exclusive',
   not_stated: 'Not stated',
 }
@@ -165,16 +164,6 @@ export function sellingRights(contracts: Contract[], allCodes: string[]): Map<st
   return best
 }
 
-/** Only web links are opened, so a pasted "javascript:" address can never run. */
-export function safeLink(url: string): string | null {
-  try {
-    const { protocol } = new URL(url)
-    return protocol === 'https:' || protocol === 'http:' ? url : null
-  } catch {
-    return null
-  }
-}
-
 export type Problems = Partial<Record<keyof Contract, string>>
 
 export function findProblems(c: Contract): Problems {
@@ -191,9 +180,7 @@ export function findProblems(c: Contract): Problems {
   else if (c.ended_on && c.end_date && !c.auto_renews && c.ended_on > c.end_date)
     p.ended_on = 'This is after the contract expires. Change the end date if it was extended.'
   if (!c.worldwide && c.countries.length === 0) p.countries = 'Add at least one country, or choose worldwide.'
-  if (c.value !== null && !(Number.isFinite(c.value) && c.value >= 0)) p.value = 'Enter an amount, or leave it empty.'
-  if (c.value !== null && !/^[A-Z]{3}$/.test(c.currency)) p.currency = 'Use a three-letter code such as USD.'
-  if (c.file_url && !safeLink(c.file_url)) p.file_url = 'Paste a full web link that starts with https://'
+  if (c.file_url && !safeLink(c.file_url)) p.file_url = LINK_PROBLEM
   return p
 }
 
@@ -214,10 +201,8 @@ export const emptyContract = (): Contract => ({
   worldwide: false,
   countries: [],
   payment_terms: '',
-  value: null,
-  currency: 'USD',
   minimums: '',
   termination_terms: '',
-  file_url: '',
   notes: '',
+  ...NO_FILE,
 })

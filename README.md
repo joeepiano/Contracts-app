@@ -1,7 +1,8 @@
 # Contract tracker
 
 An internal web app for keeping track of signed contracts: status, expiry or renewal date, notice deadline,
-exclusivity, the countries you may sell in, and payment terms.
+exclusivity, the countries you may sell in, and payment terms. It also keeps each partner's project authorization and
+exclusivity letters.
 
 ## Try it on a computer
 
@@ -25,7 +26,10 @@ The database part has been tested against Supabase's login and data services run
 5. Give the hosting service two build settings, `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (the publishable key,
    never the secret one). The build command is `npm run build` and the folder to publish is `dist`.
 
-Everyone on the team list can add, change and delete every contract.
+Everyone on the team list can add, change and delete every contract, project and file.
+
+Uploads go to a private storage area made by `supabase/schema.sql`, which refuses files over 10 MB. Storage has not been
+tested against the real Supabase service yet. The free plan holds 1 GB, about 100 files at the full 10 MB.
 
 ## How dates work
 

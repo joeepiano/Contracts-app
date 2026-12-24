@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Backend, User } from './data/backend'
-import { resetDemo } from './data/demoBackend'
+import { saveWithFile } from './data/saveWithFile'
 import type { Contract } from './lib/contracts'
 import { today as getToday } from './lib/dates'
+import { knownName, listPartners, type Project } from './lib/projects'
 import { go, parseRoute, useHash } from './lib/router'
 import { Account, NewPassword } from './views/Account'
 import { ContractForm } from './views/ContractForm'
 import { ContractPage } from './views/ContractPage'
 import { ContractsPage } from './views/ContractsPage'
 import { OverviewPage } from './views/OverviewPage'
+import type { ProjectActions } from './views/Projects'
+import { PartnerPage, PartnersPage } from './views/PartnersPage'
 import { SignIn } from './views/SignIn'
 import { Icon, type IconName } from './views/ui'
 import { UpcomingPage } from './views/UpcomingPage'
@@ -34,13 +37,16 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
   const route = parseRoute(useHash())
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [contracts, setContracts] = useState<Contract[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
   const [today, setToday] = useState(getToday)
 
   const refresh = useCallback(async () => {
     setToday(getToday())
     try {
       if (!(await backend.isTeamMember())) return setLoad({ state: 'outsider' })
-      setContracts(await backend.list())
+      const [nextContracts, nextProjects] = await Promise.all([backend.listContracts(), backend.listProjects()])
+      setContracts(nextContracts)
+      setProjects(nextProjects)
       setLoad({ state: 'ready' })
     } catch (error) {
       // Keep showing what is already loaded if only a later refresh fails.
@@ -79,15 +85,36 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
       </main>
     )
 
-  const save = async (contract: Contract) => {
-    const saved = await backend.save(contract)
-    setContracts((all) => (contract.id ? all.map((c) => (c.id === saved.id ? saved : c)) : [...all, saved]))
+  const partners = listPartners(contracts, projects)
+
+  const save = async (contract: Contract, file: File | null) => {
+    const before = contracts.find((c) => c.id === contract.id)
+    const others = before ? partners.filter((p) => p.contracts.length + p.projects.length > 1 || p.contracts[0] !== before) : partners
+    const named = { ...contract, counterparty: knownName(others, contract.counterparty) }
+    const saved = await saveWithFile(backend, named, before?.file_path ?? '', file, backend.saveContract)
+    setContracts((all) => (before ? all.map((c) => (c.id === saved.id ? saved : c)) : [...all, saved]))
     go(`contract-${saved.id}`)
   }
-  const remove = async (id: string) => {
-    await backend.remove(id)
-    setContracts((all) => all.filter((c) => c.id !== id))
+  const remove = async (contract: Contract) => {
+    await backend.removeContract(contract.id)
+    if (contract.file_path) await backend.deleteFile(contract.file_path).catch(() => {})
+    setContracts((all) => all.filter((c) => c.id !== contract.id))
     go('contracts')
+  }
+  const projectActions: ProjectActions = {
+    names: partners.map((p) => p.name),
+    openFile: backend.fileAddress,
+    async save(project, file) {
+      const before = projects.find((p) => p.id === project.id)
+      const named = { ...project, partner: knownName(partners, project.partner) }
+      const saved = await saveWithFile(backend, named, before?.file_path ?? '', file, backend.saveProject)
+      setProjects((all) => (before ? all.map((p) => (p.id === saved.id ? saved : p)) : [...all, saved]))
+    },
+    async remove(project) {
+      await backend.removeProject(project.id)
+      if (project.file_path) await backend.deleteFile(project.file_path).catch(() => {})
+      setProjects((all) => all.filter((p) => p.id !== project.id))
+    },
   }
 
   const chosen = 'id' in route ? contracts.find((c) => c.id === route.id) : undefined
@@ -107,6 +134,20 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
         return <UpcomingPage contracts={contracts} today={today} />
       case 'account':
         return <Account backend={backend} email={email} />
+      case 'partners':
+        return <PartnersPage partners={partners} today={today} actions={projectActions} />
+      case 'partner': {
+        const partner = partners.find((p) => p.key === route.id)
+        return partner ? (
+          <PartnerPage key={partner.key} partner={partner} today={today} actions={projectActions} />
+        ) : (
+          <div className="empty">
+            <h1>This partner isn’t here</h1>
+            <p>Partners show up once they have a contract or a project letter.</p>
+            <a className="button" href="#partners">See all partners</a>
+          </div>
+        )
+      }
       case 'new':
         return <ContractForm key="new" contracts={contracts} onSave={save} />
       case 'contract':
@@ -122,12 +163,19 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
         return route.view === 'edit' ? (
           <ContractForm key={chosen.id} contracts={contracts} contract={chosen} onSave={save} />
         ) : (
-          <ContractPage key={chosen.id} contract={chosen} today={today} onRemove={remove} />
+          <ContractPage
+            key={chosen.id}
+            contract={chosen}
+            partner={partners.find((p) => p.contracts.includes(chosen))!}
+            today={today}
+            actions={projectActions}
+            onRemove={remove}
+          />
         )
       case 'contracts':
         return <ContractsPage contracts={contracts} today={today} />
       default:
-        return <OverviewPage contracts={contracts} today={today} />
+        return <OverviewPage contracts={contracts} projects={projects} today={today} />
     }
   }
 
@@ -148,6 +196,7 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
         <nav aria-label="Main">
           {tab('overview', 'Overview', 'overview', route.view === 'overview')}
           {tab('contracts', 'Contracts', 'contracts', ['contracts', 'contract', 'edit', 'new'].includes(route.view))}
+          {tab('partners', 'Partners', 'people', route.view === 'partners' || route.view === 'partner')}
           {tab('upcoming', 'Key dates', 'calendar', route.view === 'upcoming')}
           {tab('account', 'Account', 'person', route.view === 'account')}
         </nav>
@@ -160,8 +209,8 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
             <button
               className="link"
               onClick={() => {
-                resetDemo()
-                signOut()
+                go('')
+                void backend.startOver?.().then(refresh)
               }}
             >
               Start over

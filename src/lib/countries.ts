@@ -12,6 +12,9 @@ export const COUNTRIES = CODES.map((code) => ({ code, name: countryName(code) })
   a.name.localeCompare(b.name),
 )
 
+/** The countries we work in most, in the order the team wants them. */
+export const MAIN_COUNTRIES = 'AE BH KW QA OM SA EG MY IN AU JO IQ SY LB'.split(' ')
+
 export const GROUPS: { name: string; codes: string[] }[] = [
   {
     name: 'European Union',

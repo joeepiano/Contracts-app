@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Contract } from '../lib/contracts'
+import { emptyContract, type Contract } from '../lib/contracts'
+import { extensionOf, FILE_TYPES } from '../lib/files'
+import { emptyProject, type Project } from '../lib/projects'
 import type { Backend } from './backend'
 
-const COLUMNS =
-  'id,title,counterparty,kind,owner,start_date,end_date,auto_renews,renewal_months,notice_days,ended_on,exclusivity,exclusivity_note,worldwide,countries,payment_terms,value,currency,minimums,termination_terms,file_url,notes'
+const FILES = 'contract-files'
 
 export function supabaseBackend(url: string, key: string): Backend {
   // Read before createClient, which removes these details from the address bar.
@@ -13,6 +14,37 @@ export function supabaseBackend(url: string, key: string): Backend {
   const check = (error: { message: string } | null) => {
     if (error) throw new Error(error.message)
   }
+
+  /** Reading and writing one table whose columns are the fields of "empty". */
+  const table = <T extends { id: string }>(name: string, empty: T, orderBy: string) => {
+    const columns = Object.keys(empty).join(',')
+    return {
+      async list(): Promise<T[]> {
+        // The API returns at most 1,000 rows at a time, so ask page by page.
+        const all: T[] = []
+        for (;;) {
+          const { data, error } = await db.from(name).select(columns).order(orderBy).order('id').range(all.length, all.length + 999)
+          check(error)
+          const rows = (data ?? []) as unknown as T[]
+          all.push(...rows)
+          if (rows.length < 1000) return all
+        }
+      },
+      async save(item: T): Promise<T> {
+        const { id, ...rest } = item
+        const fields: Record<string, unknown> = rest
+        const query = id ? db.from(name).update(fields).eq('id', id) : db.from(name).insert(fields)
+        const { data, error } = await query.select(columns).single()
+        check(error)
+        return data as unknown as T
+      },
+      async remove(id: string) {
+        check((await db.from(name).delete().eq('id', id).select('id').single()).error)
+      },
+    }
+  }
+  const contracts = table<Contract>('contracts', emptyContract(), 'counterparty')
+  const projects = table<Project>('projects', emptyProject(), 'partner')
 
   return {
     isDemo: false,
@@ -41,30 +73,26 @@ export function supabaseBackend(url: string, key: string): Backend {
       check(error)
       return data === true
     },
-    async list() {
-      // The API returns at most 1,000 rows at a time, so ask page by page.
-      const all: Contract[] = []
-      for (;;) {
-        const { data, error } = await db
-          .from('contracts')
-          .select(COLUMNS)
-          .order('counterparty')
-          .order('id')
-          .range(all.length, all.length + 999)
-        check(error)
-        all.push(...((data ?? []) as Contract[]))
-        if ((data ?? []).length < 1000) return all
-      }
+    listContracts: () => contracts.list(),
+    saveContract: (contract) => contracts.save(contract),
+    removeContract: (id) => contracts.remove(id),
+    listProjects: () => projects.list(),
+    saveProject: (project) => projects.save(project),
+    removeProject: (id) => projects.remove(id),
+    async uploadFile(file) {
+      const extension = extensionOf(file.name)
+      // A random name: storage accepts few characters, and the real name is kept with the contract.
+      const path = `${crypto.randomUUID()}.${extension}`
+      check((await db.storage.from(FILES).upload(path, file, { contentType: FILE_TYPES[extension] })).error)
+      return path
     },
-    async save(contract) {
-      const { id, ...fields } = contract
-      const query = id ? db.from('contracts').update(fields).eq('id', id) : db.from('contracts').insert(fields)
-      const { data, error } = await query.select(COLUMNS).single()
+    async deleteFile(path) {
+      check((await db.storage.from(FILES).remove([path])).error)
+    },
+    async fileAddress(path) {
+      const { data, error } = await db.storage.from(FILES).createSignedUrl(path, 300)
       check(error)
-      return data as Contract
-    },
-    async remove(id) {
-      check((await db.from('contracts').delete().eq('id', id).select('id').single()).error)
+      return data!.signedUrl
     },
   }
 }

@@ -7,6 +7,8 @@ const ICONS = {
   overview: 'M4 4h7v9H4zM14 4h6v5h-6zM14 12h6v8h-6zM4 16h7v4H4z',
   contracts: 'M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-4.5 3-6 6.5-6s6 1.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.3 2.6 3.5 5.5',
+  file: 'M6 3h9l4 4v14H6zM15 3v4h4',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 4-6 8-6s7 1 8 6',
   notice: 'M12 3 2.5 20h19zM12 10v5M12 17.5v.5',
   renews: 'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',

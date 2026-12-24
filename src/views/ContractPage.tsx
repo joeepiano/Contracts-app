@@ -1,8 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { messageOf } from '../App'
-import { safeLink, sellingRights, timeline, type Contract, type Timeline } from '../lib/contracts'
+import { sellingRights, timeline, type Contract, type Timeline } from '../lib/contracts'
 import { COUNTRIES, describeTerritory } from '../lib/countries'
 import { showDay, showDistance, type Day } from '../lib/dates'
+import { partnerLink } from '../lib/router'
+import type { Partner } from '../lib/projects'
+import { FileLinks } from './FileField'
+import { ProjectList, type ProjectActions } from './Projects'
 import { at, ExclusivityMark, Icon, KIND_LABELS, position, StatusMark, wide } from './ui'
 import { WorldMap } from './WorldMap'
 
@@ -54,7 +58,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function ContractPage(props: { contract: Contract; today: Day; onRemove: (id: string) => Promise<void> }) {
+export function ContractPage(props: {
+  contract: Contract
+  partner: Partner
+  today: Day
+  actions: ProjectActions
+  onRemove: (contract: Contract) => Promise<void>
+}) {
   const { contract: c, today } = props
   const t = timeline(c, today)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -62,13 +72,12 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
   const [busy, setBusy] = useState(false)
   const kind = t.status === 'expired' ? 'expires' : t.noticeBy && t.noticeBy >= today && t.status !== 'ended' ? 'notice' : t.end ? t.endKind : 'open'
   const rights = sellingRights([c], COUNTRIES.map((x) => x.code))
-  const file = safeLink(c.file_url)
 
   const remove = async () => {
     setBusy(true)
     setError('')
     try {
-      await props.onRemove(c.id)
+      await props.onRemove(c)
     } catch (problem) {
       setError(messageOf(problem))
       setBusy(false)
@@ -81,7 +90,7 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
       <div className="title-row">
         <div>
           <h1>{c.counterparty}</h1>
-          <p className="subtitle">{c.title} <StatusMark status={t.status} /></p>
+          <p className="subtitle">{c.title} <StatusMark status={t.status} /> <a href={partnerLink(props.partner.key)}>Partner portfolio</a></p>
         </div>
         <div className="actions">
           <button className="button" onClick={() => dialog.current?.showModal()}>Delete</button>
@@ -95,15 +104,24 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
 
       <div className="facts">
         <section className="panel">
-          <h2>Dates</h2>
+          <h2>Dates and notice</h2>
           <dl>
+            <Row label="Notice period">
+              {c.notice_days !== null && (
+                <>
+                  <strong>{c.notice_days} days</strong> before the end
+                  {t.noticeBy && t.status !== 'expired' && (
+                    <small>{t.noticeBy < today ? `The deadline for this term was ${showDay(t.noticeBy)}` : `Give notice by ${showDay(t.noticeBy)}`}</small>
+                  )}
+                </>
+              )}
+            </Row>
             <Row label="Started">{c.start_date && showDay(c.start_date)}</Row>
             <Row label={t.renewals ? 'Current term ends' : 'Ends'}>{t.end ? showDay(t.end) : 'No fixed end'}</Row>
             {t.renewals > 0 && c.end_date && (
               <Row label="First term ended">{showDay(c.end_date)}, renewed {t.renewals === 1 ? 'once' : `${t.renewals} times`} since</Row>
             )}
             <Row label="Automatic renewal">{c.auto_renews ? `Yes, ${c.renewal_months} months at a time` : 'No'}</Row>
-            <Row label="Notice period">{c.notice_days !== null && `${c.notice_days} days`}</Row>
           </dl>
         </section>
         <section className="panel territory">
@@ -119,19 +137,19 @@ export function ContractPage(props: { contract: Contract; today: Day; onRemove: 
           </dl>
         </section>
         <section className="panel">
-          <h2>Money</h2>
+          <h2>Payment</h2>
           <dl>
             <Row label="Payment terms">{c.payment_terms}</Row>
-            <Row label="Contract value">{c.value !== null && `${c.currency} ${c.value.toLocaleString('en-GB')}`}</Row>
           </dl>
         </section>
-        <section className="panel">
+        <ProjectList partner={props.partner.name} projects={props.partner.projects} today={today} actions={props.actions} />
+        <section className="panel full">
           <h2>Other details</h2>
           <dl>
             <Row label="Type">{c.kind}</Row>
             <Row label="Our owner">{c.owner}</Row>
             <Row label="Ending it early">{c.termination_terms}</Row>
-            <Row label="Signed file">{file && <a href={file} target="_blank" rel="noreferrer">Open the file</a>}</Row>
+            <Row label="Signed contract">{(c.file_path || c.file_url) && <FileLinks value={c} openFile={props.actions.openFile} />}</Row>
             <Row label="Notes">{c.notes}</Row>
           </dl>
         </section>

@@ -3,9 +3,10 @@ import {
   canSellIn, EXCLUSIVITY_LABELS, STATUS_LABELS, timeline,
   type Contract, type Exclusivity, type Status, type Timeline,
 } from '../lib/contracts'
-import { COUNTRIES, countryName, describeTerritory } from '../lib/countries'
-import { downloadCsv } from '../lib/csv'
+import { countryName, describeTerritory } from '../lib/countries'
+import { canDownload, downloadCsv, toCsv } from '../lib/csv'
 import { daysBetween, showDay, showDistance, type Day } from '../lib/dates'
+import { CountryOptions } from './CountryOptions'
 import { ExclusivityMark, Icon, StatusMark, TermBar } from './ui'
 
 type SortKey = 'counterparty' | 'end' | 'notice'
@@ -91,8 +92,6 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
 
   const statusCount = (status: Status) => contracts.filter((c) => timeline(c, today).status === status).length
   const changed = JSON.stringify(filters) !== JSON.stringify(START)
-  // Embedded previews block downloads, so the button only shows when the app has its own page.
-  const canDownload = window.self === window.top
 
   const heading = (key: SortKey, label: string) => (
     <th scope="col" aria-sort={sort === key ? 'ascending' : undefined}>
@@ -105,8 +104,8 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
       <div className="title-row">
         <h1>Contracts</h1>
         <div className="actions">
-          {canDownload && (
-            <button className="button" onClick={() => downloadCsv(rows.map((r) => r.c), today)}>Download for Excel</button>
+          {canDownload() && (
+            <button className="button" onClick={() => downloadCsv(toCsv(rows.map((r) => r.c), today), `contracts-${today}.csv`)}>Download for Excel</button>
           )}
           <a className="button primary" href="#new">Add a contract</a>
         </div>
@@ -138,7 +137,7 @@ export function ContractsPage({ contracts, today }: { contracts: Contract[]; tod
           <span>We can sell in</span>
           <select value={filters.country} onChange={(e) => setFilters({ country: e.target.value })}>
             <option value="">Any country</option>
-            {COUNTRIES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+            <CountryOptions />
           </select>
         </label>
       </div>

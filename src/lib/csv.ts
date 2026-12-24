@@ -1,6 +1,7 @@
 import { EXCLUSIVITY_LABELS, STATUS_LABELS, timeline, type Contract } from './contracts'
 import { countryName } from './countries'
 import type { Day } from './dates'
+import { PROJECT_RIGHT_LABELS, type Project } from './projects'
 
 function cell(value: string | number | null): string {
   if (typeof value === 'number') return String(value)
@@ -10,12 +11,14 @@ function cell(value: string | number | null): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
+const toText = (rows: (string | number | null)[][]) => rows.map((row) => row.map(cell).join(',')).join('\r\n')
+
 export function toCsv(contracts: Contract[], today: Day): string {
   const header = [
     'Counterparty', 'Contract', 'Type', 'Our owner', 'Status', 'Start date', 'End date in contract', 'Current term ends',
     'Renews automatically', 'Renewal months', 'Notice days', 'Give notice by', 'Ended on', 'Exclusivity',
-    'Exclusivity details', 'Worldwide', 'Countries (exceptions if worldwide)', 'Payment terms', 'Value', 'Currency',
-    'Minimum commitments', 'Termination terms', 'File link', 'Notes',
+    'Exclusivity details', 'Worldwide', 'Countries (exceptions if worldwide)', 'Payment terms',
+    'Minimum commitments', 'Termination terms', 'Uploaded file', 'File link', 'Notes',
   ]
   const rows = contracts.map((c) => {
     const t = timeline(c, today)
@@ -23,19 +26,32 @@ export function toCsv(contracts: Contract[], today: Day): string {
       c.counterparty, c.title, c.kind, c.owner, STATUS_LABELS[t.status], c.start_date, c.end_date, t.end,
       c.auto_renews ? 'Yes' : 'No', c.renewal_months, c.notice_days, t.noticeBy, c.ended_on,
       EXCLUSIVITY_LABELS[c.exclusivity], c.exclusivity_note, c.worldwide ? 'Yes' : 'No',
-      c.countries.map(countryName).join('; '), c.payment_terms, c.value, c.value === null ? '' : c.currency,
-      c.minimums, c.termination_terms, c.file_url, c.notes,
+      c.countries.map(countryName).join('; '), c.payment_terms,
+      c.minimums, c.termination_terms, c.file_name, c.file_url, c.notes,
     ]
   })
-  return [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')
+  return toText([header, ...rows])
 }
 
-export function downloadCsv(contracts: Contract[], today: Day) {
+export function projectsToCsv(projects: Project[]): string {
+  const header = ['Partner', 'Project', 'Letter', 'Country', 'Valid until', 'Uploaded file', 'File link', 'Notes']
+  return toText([
+    header,
+    ...projects.map((p) => [
+      p.partner, p.name, PROJECT_RIGHT_LABELS[p.kind], p.country && countryName(p.country), p.valid_until, p.file_name, p.file_url, p.notes,
+    ]),
+  ])
+}
+
+/** Embedded previews block downloads, so the buttons only show when the app has its own page. */
+export const canDownload = () => window.self === window.top
+
+export function downloadCsv(text: string, fileName: string) {
   // The leading mark tells Excel the file is UTF-8, so accented names survive.
-  const blob = new Blob(['\uFEFF', toCsv(contracts, today)], { type: 'text/csv;charset=utf-8' })
+  const blob = new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = `contracts-${today}.csv`
+  link.download = fileName
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
