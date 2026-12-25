@@ -182,7 +182,6 @@ export function findProblems(c: Contract): Problems {
   if (c.ended_on && c.start_date && c.ended_on < c.start_date) p.ended_on = 'This is before the start.'
   else if (c.ended_on && c.end_date && !c.auto_renews && c.ended_on > c.end_date)
     p.ended_on = 'This is after the contract expires. Change the end date if it was extended.'
-  if (!c.worldwide && c.countries.length === 0) p.countries = 'Add at least one country, or choose worldwide.'
   if (c.file_url && !safeLink(c.file_url)) p.file_url = LINK_PROBLEM
   return p
 }

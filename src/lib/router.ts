@@ -6,15 +6,18 @@ export type Route =
   | { view: 'partners' }
   | { view: 'upcoming' }
   | { view: 'account' }
-  | { view: 'new' }
+  /** "partner" is the company to start the contract with. */
+  | { view: 'new'; partner?: string }
   | { view: 'contract' | 'edit' | 'partner'; id: string }
 
 export function parseRoute(hash: string): Route {
   const name = hash.replace(/^#/, '')
   if (name === 'contracts' || name === 'partners' || name === 'upcoming' || name === 'account' || name === 'new') return { view: name }
-  if (name.startsWith('partner-')) {
+  const about = /^(partner|new)-(.+)$/.exec(name)
+  if (about) {
     try {
-      return { view: 'partner', id: decodeURIComponent(name.slice(8)) }
+      const key = decodeURIComponent(about[2]!)
+      return about[1] === 'new' ? { view: 'new', partner: key } : { view: 'partner', id: key }
     } catch {
       return { view: 'partners' }
     }
@@ -30,6 +33,8 @@ const subscribe = (notify: () => void) => {
 }
 
 export const partnerLink = (key: string) => `#partner-${encodeURIComponent(key)}`
+
+export const newContractLink = (key: string) => `#new-${encodeURIComponent(key)}`
 
 export const useHash = () => useSyncExternalStore(subscribe, () => location.hash)
 export const go = (name: string) => {

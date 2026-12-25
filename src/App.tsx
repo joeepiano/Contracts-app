@@ -3,7 +3,7 @@ import type { Backend, User } from './data/backend'
 import { saveWithFile } from './data/saveWithFile'
 import type { Contract } from './lib/contracts'
 import { today as getToday } from './lib/dates'
-import { knownName, listPartners, type Project } from './lib/projects'
+import { knownName, listPartners, type Company, type Project } from './lib/projects'
 import { go, parseRoute, useHash } from './lib/router'
 import { Account, NewPassword } from './views/Account'
 import { ContractForm } from './views/ContractForm'
@@ -38,15 +38,19 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [contracts, setContracts] = useState<Contract[]>([])
   const [projects, setProjects] = useState<Project[]>([])
+  const [companies, setCompanies] = useState<Company[]>([])
   const [today, setToday] = useState(getToday)
 
   const refresh = useCallback(async () => {
     setToday(getToday())
     try {
       if (!(await backend.isTeamMember())) return setLoad({ state: 'outsider' })
-      const [nextContracts, nextProjects] = await Promise.all([backend.listContracts(), backend.listProjects()])
+      const [nextContracts, nextProjects, nextCompanies] = await Promise.all([
+        backend.listContracts(), backend.listProjects(), backend.listCompanies(),
+      ])
       setContracts(nextContracts)
       setProjects(nextProjects)
+      setCompanies(nextCompanies)
       setLoad({ state: 'ready' })
     } catch (error) {
       // Keep showing what is already loaded if only a later refresh fails.
@@ -85,11 +89,11 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
       </main>
     )
 
-  const partners = listPartners(contracts, projects)
+  const partners = listPartners(contracts, projects, companies)
 
   const save = async (contract: Contract, file: File | null) => {
     const before = contracts.find((c) => c.id === contract.id)
-    const others = before ? partners.filter((p) => p.contracts.length + p.projects.length > 1 || p.contracts[0] !== before) : partners
+    const others = before ? partners.filter((p) => p.company || p.contracts.length + p.projects.length > 1 || p.contracts[0] !== before) : partners
     const named = { ...contract, counterparty: knownName(others, contract.counterparty) }
     const saved = await saveWithFile(backend, named, before?.file_path ?? '', file, backend.saveContract)
     setContracts((all) => (before ? all.map((c) => (c.id === saved.id ? saved : c)) : [...all, saved]))
@@ -117,6 +121,16 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
     },
   }
 
+  const addCompanies = async (names: string[]) => {
+    const added = await backend.addCompanies(names)
+    setCompanies((all) => [...all, ...added])
+  }
+  const removeCompany = async (company: Company) => {
+    await backend.removeCompany(company.id)
+    setCompanies((all) => all.filter((x) => x.id !== company.id))
+    go('partners')
+  }
+
   const chosen = 'id' in route ? contracts.find((c) => c.id === route.id) : undefined
 
   const page = () => {
@@ -135,21 +149,29 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
       case 'account':
         return <Account backend={backend} email={email} />
       case 'partners':
-        return <PartnersPage partners={partners} today={today} actions={projectActions} />
+        return <PartnersPage partners={partners} today={today} actions={projectActions} onAdd={addCompanies} />
       case 'partner': {
         const partner = partners.find((p) => p.key === route.id)
         return partner ? (
-          <PartnerPage key={partner.key} partner={partner} today={today} actions={projectActions} />
+          <PartnerPage key={partner.key} partner={partner} today={today} actions={projectActions} onRemove={removeCompany} />
         ) : (
           <div className="empty">
             <h1>This partner isn’t here</h1>
-            <p>Partners show up once they have a contract or a project letter.</p>
+            <p>It may have been removed from the list.</p>
             <a className="button" href="#partners">See all partners</a>
           </div>
         )
       }
       case 'new':
-        return <ContractForm key="new" contracts={contracts} onSave={save} />
+        return (
+          <ContractForm
+            key={`new-${route.partner}`}
+            contracts={contracts}
+            partners={partners}
+            startWith={partners.find((p) => p.key === route.partner)?.name}
+            onSave={save}
+          />
+        )
       case 'contract':
       case 'edit':
         if (!chosen)
@@ -161,7 +183,7 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
             </div>
           )
         return route.view === 'edit' ? (
-          <ContractForm key={chosen.id} contracts={contracts} contract={chosen} onSave={save} />
+          <ContractForm key={chosen.id} contracts={contracts} partners={partners} contract={chosen} onSave={save} />
         ) : (
           <ContractPage
             key={chosen.id}
@@ -173,9 +195,9 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
           />
         )
       case 'contracts':
-        return <ContractsPage contracts={contracts} today={today} />
+        return <ContractsPage contracts={contracts} partners={partners} today={today} />
       default:
-        return <OverviewPage contracts={contracts} projects={projects} today={today} />
+        return <OverviewPage contracts={contracts} projects={projects} partners={partners} today={today} />
     }
   }
 
@@ -205,7 +227,7 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
       <div className="page">
         {backend.isDemo && (
           <p className="demo">
-            <span>Preview with made-up contracts. Changes stay in this browser.</span>
+            <span>{backend.demoNote}</span>
             <button
               className="link"
               onClick={() => {

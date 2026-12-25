@@ -1,5 +1,5 @@
 import type { Contract } from '../lib/contracts'
-import type { Project } from '../lib/projects'
+import type { Company, Project } from '../lib/projects'
 
 export interface User {
   email: string
@@ -8,6 +8,8 @@ export interface User {
 /** Everything the screens need from the outside. One version talks to Supabase, one is the demo. */
 export interface Backend {
   isDemo: boolean
+  /** Demo only: said at the top of every page. */
+  demoNote?: string
   /** Calls back now and on every sign-in or sign-out. Returns a function that stops it. */
   watchUser(callback: (user: User | null) => void): () => void
   /** True when the page was opened from an invitation or password-reset email. */
@@ -25,6 +27,9 @@ export interface Backend {
   listProjects(): Promise<Project[]>
   saveProject(project: Project): Promise<Project>
   removeProject(id: string): Promise<void>
+  listCompanies(): Promise<Company[]>
+  addCompanies(names: string[]): Promise<Company[]>
+  removeCompany(id: string): Promise<void>
   /** Stores a file and returns its path. */
   uploadFile(file: File): Promise<string>
   deleteFile(path: string): Promise<void>

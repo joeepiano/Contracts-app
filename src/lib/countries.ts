@@ -41,6 +41,6 @@ function condensed(codes: string[]): string[] {
 export function describeTerritory(c: Pick<Contract, 'worldwide' | 'countries'>, limit = Infinity): string {
   const list = condensed(c.countries)
   const shown = list.length > limit ? `${list.slice(0, limit).join(', ')} +${list.length - limit}` : list.join(', ')
-  if (!c.worldwide) return shown || 'None listed'
+  if (!c.worldwide) return shown || 'Not entered'
   return list.length ? `Worldwide except ${shown}` : 'Worldwide'
 }

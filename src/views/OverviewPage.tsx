@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { canSellIn, keyDates, sellingRights, timeline, type Contract, type KeyDate } from '../lib/contracts'
 import { COUNTRIES, countryName } from '../lib/countries'
-import { isCurrent, partnerKey, PROJECT_RIGHT_LABELS, type Project } from '../lib/projects'
+import { isCurrent, partnerKey, PROJECT_RIGHT_LABELS, type Partner, type Project } from '../lib/projects'
 import { partnerLink } from '../lib/router'
 import { addDays, addMonths, daysBetween, showDay, showDistance, type Day } from '../lib/dates'
 import { CountryOptions } from './CountryOptions'
@@ -168,8 +168,8 @@ function WhereWeSell({ contracts, projects }: { contracts: Contract[]; projects:
   )
 }
 
-export function OverviewPage(props: { contracts: Contract[]; projects: Project[]; today: Day }) {
-  const { contracts, projects, today } = props
+export function OverviewPage(props: { contracts: Contract[]; projects: Project[]; partners: Partner[]; today: Day }) {
+  const { contracts, projects, partners, today } = props
   const active = contracts.filter((c) => timeline(c, today).status === 'active')
   const soon = keyDates(contracts, today, addDays(today, 90))
   const count = (...kinds: KeyDate['kind'][]) => soon.filter((k) => kinds.includes(k.kind)).length
@@ -178,8 +178,14 @@ export function OverviewPage(props: { contracts: Contract[]; projects: Project[]
     return (
       <div className="empty">
         <h1>No contracts yet</h1>
-        <p>Add your first one and its key dates will show up here.</p>
-        <a className="button primary" href="#new">Add a contract</a>
+        <p>
+          {partners.length > 0 && `Your ${partners.length} companies are ready. `}
+          Once you add a contract, its key dates, timeline and map show up here.
+        </p>
+        <div className="actions">
+          <a className="button primary" href="#new">Add a contract</a>
+          {partners.length > 0 && <a className="button" href="#contracts">See the companies</a>}
+        </div>
       </div>
     )
 

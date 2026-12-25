@@ -5,7 +5,7 @@ import { countryName, COUNTRIES, describeTerritory, GROUPS, MAIN_COUNTRIES } fro
 import { saveWithFile } from '../src/data/saveWithFile'
 import { projectsToCsv, toCsv } from '../src/lib/csv'
 import { findFileProblem, safeLink } from '../src/lib/files'
-import { emptyProject, findProjectProblems, knownName, listPartners } from '../src/lib/projects'
+import { emptyProject, findProjectProblems, knownName, listPartners, newNames } from '../src/lib/projects'
 import { addMonths, daysBetween, showDistance } from '../src/lib/dates'
 
 const make = (fields: Partial<Contract>): Contract => ({
@@ -101,8 +101,8 @@ describe('saving and exporting', () => {
     for (const p of sampleProjects(TODAY)) expect(findProjectProblems(p)).toEqual({})
   })
   it('catches mistakes', () => {
-    const p = findProblems(make({ counterparty: ' ', start_date: '2027-01-01', end_date: '2026-01-01', countries: [], file_url: 'javascript:alert(1)' }))
-    expect(Object.keys(p).sort()).toEqual(['counterparty', 'countries', 'end_date', 'file_url'])
+    const p = findProblems(make({ counterparty: ' ', start_date: '2027-01-01', end_date: '2026-01-01', file_url: 'javascript:alert(1)' }))
+    expect(Object.keys(p).sort()).toEqual(['counterparty', 'end_date', 'file_url'])
     expect(findProblems(make({ signatory_email: 'ana@' }))).toHaveProperty('signatory_email')
     expect(findProblems(make({ signatory_email: 'ana@example.com' }))).toEqual({})
     expect(findProblems(make({ auto_renews: true }))).toHaveProperty('renewal_months')
@@ -154,6 +154,12 @@ describe('partners', () => {
     expect(partners.map((p) => [p.name, p.contracts.length, p.projects.length])).toEqual([['Acme Ltd', 1, 1], ['Zed', 0, 1]])
     expect(knownName(partners, ' ACME LTD ')).toBe('Acme Ltd')
     expect(knownName(partners, ' New ')).toBe('New')
+  })
+  it('keeps companies that have nothing yet, and joins them to their contracts', () => {
+    const companies = [{ id: '1', name: 'ACME Ltd' }, { id: '2', name: 'Empty Co' }]
+    const list = listPartners([make({ counterparty: 'Acme Ltd' })], [], companies)
+    expect(list.map((p) => [p.name, p.contracts.length])).toEqual([['ACME Ltd', 1], ['Empty Co', 0]])
+    expect(newNames('empty co\n\n New  Co \r\nnew co\nOther', list)).toEqual(['New Co', 'Other'])
   })
   it('needs a partner and a project name', () => {
     expect(Object.keys(findProjectProblems(emptyProject()))).toEqual(['partner', 'name'])

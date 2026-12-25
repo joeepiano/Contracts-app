@@ -13,7 +13,8 @@ npm install
 npm run dev:demo
 ```
 
-This opens a preview with made-up contracts. It needs no database and has no real login.
+This opens a preview with made-up contracts. It needs no database and has no real login. To start it from your own
+companies instead, list them one per line in `companies.local.txt`. That file is never committed.
 
 ## Putting it online
 
@@ -25,6 +26,7 @@ The database part has been tested against Supabase's login and data services run
 4. Add each of them to the `team_members` table. A login that is not in this table sees no contracts.
 5. Give the hosting service two build settings, `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (the publishable key,
    never the secret one). The build command is `npm run build` and the folder to publish is `dist`.
+6. Paste the company names under **Partners > Add companies** once the app is running.
 
 Everyone on the team list can add, change and delete every contract, project and file.
 

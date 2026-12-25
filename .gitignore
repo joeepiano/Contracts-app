@@ -4,3 +4,5 @@ dist-demo
 .env
 .env.local
 .env.*.local
+# Real company names for the preview. Never commit them.
+companies.local.txt

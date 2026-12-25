@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { emptyContract, type Contract } from '../lib/contracts'
 import { extensionOf, FILE_TYPES } from '../lib/files'
-import { emptyProject, type Project } from '../lib/projects'
+import { emptyProject, type Company, type Project } from '../lib/projects'
 import type { Backend } from './backend'
 
 const FILES = 'contract-files'
@@ -44,6 +44,7 @@ export function supabaseBackend(url: string, key: string): Backend {
     }
   }
   const contracts = table<Contract>('contracts', emptyContract(), 'counterparty')
+  const companies = table<Company>('companies', { id: '', name: '' }, 'name')
   const projects = table<Project>('projects', emptyProject(), 'partner')
 
   return {
@@ -79,6 +80,13 @@ export function supabaseBackend(url: string, key: string): Backend {
     listProjects: () => projects.list(),
     saveProject: (project) => projects.save(project),
     removeProject: (id) => projects.remove(id),
+    listCompanies: () => companies.list(),
+    async addCompanies(names) {
+      const { data, error } = await db.from('companies').insert(names.map((name) => ({ name }))).select('id,name')
+      check(error)
+      return data as Company[]
+    },
+    removeCompany: (id) => companies.remove(id),
     async uploadFile(file) {
       const extension = extensionOf(file.name)
       // A random name: storage accepts few characters, and the real name is kept with the contract.

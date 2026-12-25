@@ -344,3 +344,11 @@ input[type='file']::file-selector-button { margin-inline-end: 12px; min-height: 
 @media (max-width: 620px) {
   .rail nav a { padding: 0 7px; font-size: 0.875rem; }
 }
+
+/* Companies with no contract yet */
+.waiting { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.waiting li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; background: var(--panel); border-radius: 10px; }
+.waiting li > a:first-child { font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.waiting li > a:first-child:hover { text-decoration: underline; }
+.waiting .button { flex: none; }
+dialog form { display: grid; gap: 16px; }

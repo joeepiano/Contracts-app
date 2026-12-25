@@ -7,6 +7,14 @@ create table public.team_members (
   added_at timestamptz not null default now()
 );
 
+-- The companies we work with, whether or not anything is signed yet.
+create table public.companies (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (name <> ''),
+  created_at timestamptz not null default now()
+);
+create unique index companies_name on public.companies (lower(name));
+
 create table public.contracts (
   id uuid primary key default gen_random_uuid(),
   counterparty text not null check (counterparty <> ''),
@@ -80,11 +88,12 @@ grant execute on function public.is_team_member() to authenticated;
 alter table public.team_members enable row level security;
 alter table public.contracts enable row level security;
 alter table public.projects enable row level security;
+alter table public.companies enable row level security;
 
 -- No policy on team_members: it can only be changed from the Supabase dashboard.
 revoke all on public.team_members from anon, authenticated;
-revoke all on public.contracts, public.projects from anon, authenticated;
-grant select, insert, update, delete on public.contracts, public.projects to authenticated;
+revoke all on public.contracts, public.projects, public.companies from anon, authenticated;
+grant select, insert, update, delete on public.contracts, public.projects, public.companies to authenticated;
 
 create policy "Team members manage contracts" on public.contracts
   for all to authenticated
@@ -92,6 +101,11 @@ create policy "Team members manage contracts" on public.contracts
   with check ((select public.is_team_member()));
 
 create policy "Team members manage projects" on public.projects
+  for all to authenticated
+  using ((select public.is_team_member()))
+  with check ((select public.is_team_member()));
+
+create policy "Team members manage companies" on public.companies
   for all to authenticated
   using ((select public.is_team_member()))
   with check ((select public.is_team_member()));

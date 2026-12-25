@@ -52,7 +52,7 @@ export function SignIn({ backend }: { backend: Backend }) {
       <Welcome>
         <h1>Contract tracker</h1>
         <p>
-          In the real app, each teammate signs in here with their email and password. This preview has made-up contracts and
+          In the real app, each teammate signs in here with their email and password. This preview has
           no accounts, so just step in.
         </p>
         <button className="button primary" onClick={() => void backend.signIn('', '')}>Open the preview</button>

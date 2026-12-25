@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { messageOf } from '../App'
 import { emptyContract, EXCLUSIVITY_LABELS, findProblems, type Contract, type Exclusivity, type Problems } from '../lib/contracts'
+import type { Partner } from '../lib/projects'
 import { CountryPicker } from './CountryPicker'
 import { FileField } from './FileField'
 
@@ -9,10 +10,13 @@ const trimmed = (c: Contract): Contract =>
 
 export function ContractForm(props: {
   contracts: Contract[]
+  partners: Partner[]
+  /** The company to begin a new contract with. */
+  startWith?: string
   contract?: Contract
   onSave: (contract: Contract, file: File | null) => Promise<void>
 }) {
-  const [c, setC] = useState<Contract>(() => props.contract ?? emptyContract())
+  const [c, setC] = useState<Contract>(() => props.contract ?? { ...emptyContract(), counterparty: props.startWith ?? '' })
   const [file, setFile] = useState<File | null>(null)
   const [problems, setProblems] = useState<Problems>({})
   const [error, setError] = useState('')
@@ -94,11 +98,12 @@ export function ContractForm(props: {
         <legend>The contract<small>Who it is with, who signed it for them, and who in our company asked for it.</small></legend>
         <div className="fields">
         <div className="grid">
-          {text('counterparty', 'Contract with')}
+          {text('counterparty', 'Contract with', undefined, 'companies')}
           {text('signatory_name', 'Signatory Name')}
           {text('signatory_email', 'Signatory Email Address')}
           {text('requested_by', 'Requested by', undefined, 'requesters')}
         </div>
+        <datalist id="companies">{props.partners.map((p) => <option key={p.key} value={p.name} />)}</datalist>
         <datalist id="requesters">{requesters.map((name) => <option key={name} value={name} />)}</datalist>
         </div>
       </fieldset>
