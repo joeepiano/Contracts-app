@@ -7,7 +7,7 @@ import { showDay, type Day } from '../lib/dates'
 import { emptyProject, isCurrent, newNames, partnerKey, type Company, type Partner } from '../lib/projects'
 import { newContractLink, partnerLink } from '../lib/router'
 import { ProjectDialog, ProjectList, type ProjectActions } from './Projects'
-import { ExclusivityMark, StatusMark } from './ui'
+import { ExclusivityMark, Initials, StatusMark } from './ui'
 import { MapLegend, WorldMap } from './WorldMap'
 
 const CODES = COUNTRIES.map((c) => c.code)
@@ -65,13 +65,15 @@ export function PartnersPage(props: {
   partners: Partner[]
   today: Day
   actions: ProjectActions
+  /** What is typed in the search box at the top of the page. */
+  search: string
+  onClearSearch: () => void
   onAdd: (names: string[]) => Promise<void>
 }) {
   const { partners, today, actions } = props
   const [addingCompanies, setAddingCompanies] = useState(false)
-  const [text, setText] = useState('')
   const [adding, setAdding] = useState(false)
-  const wanted = partnerKey(text)
+  const wanted = partnerKey(props.search)
   const shown = partners.filter((p) => p.key.includes(wanted) || p.projects.some((x) => partnerKey(x.name).includes(wanted)))
   const projects = partners.flatMap((p) => p.projects)
 
@@ -87,12 +89,12 @@ export function PartnersPage(props: {
           <button className="button primary" onClick={() => setAddingCompanies(true)}>Add companies</button>
         </div>
       </div>
-      <div className="filters">
-        <label className="field grow">
-          <span>Search</span>
-          <input type="search" placeholder="Partner or project name…" value={text} onChange={(e) => setText(e.target.value)} />
-        </label>
-      </div>
+      {props.search && (
+        <p className="count" role="status">
+          {shown.length} matching “{props.search}”
+          <button className="link" onClick={props.onClearSearch}>Show all</button>
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className="empty">{partners.length ? 'No partner or project matches.' : 'Add the companies you work with to start.'}</p>
       ) : (
@@ -100,11 +102,14 @@ export function PartnersPage(props: {
           {shown.map((p) => (
             <li key={p.key}>
               <a className="panel" href={partnerLink(p.key)}>
-                <strong>{p.name}</strong>
-                <span className="counts">
-                  {p.contracts.length + p.projects.length === 0 && 'No contract or project yet'}
-                  {p.contracts.length > 0 && count(activeOnly(p.contracts, today).length, 'active contract', 'active contracts')}
-                  {p.projects.length > 0 && count(p.projects.filter((x) => isCurrent(x, today)).length, 'current project', 'current projects')}
+                <Initials name={p.name} />
+                <span>
+                  <strong>{p.name}</strong>
+                  <span className="counts">
+                    {p.contracts.length + p.projects.length === 0 && 'No contract or project yet'}
+                    {p.contracts.length > 0 && count(activeOnly(p.contracts, today).length, 'active contract', 'active contracts')}
+                    {p.projects.length > 0 && count(p.projects.filter((x) => isCurrent(x, today)).length, 'current project', 'current projects')}
+                  </span>
                 </span>
               </a>
             </li>

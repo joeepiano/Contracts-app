@@ -13,7 +13,7 @@ import { OverviewPage } from './views/OverviewPage'
 import type { ProjectActions } from './views/Projects'
 import { PartnerPage, PartnersPage } from './views/PartnersPage'
 import { SignIn } from './views/SignIn'
-import { Icon, type IconName } from './views/ui'
+import { Icon, Initials, type IconName } from './views/ui'
 import { UpcomingPage } from './views/UpcomingPage'
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
@@ -39,6 +39,7 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
   const [contracts, setContracts] = useState<Contract[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
+  const [search, setSearch] = useState('')
   const [today, setToday] = useState(getToday)
 
   const refresh = useCallback(async () => {
@@ -149,7 +150,7 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
       case 'account':
         return <Account backend={backend} email={email} />
       case 'partners':
-        return <PartnersPage partners={partners} today={today} actions={projectActions} onAdd={addCompanies} />
+        return <PartnersPage partners={partners} today={today} actions={projectActions} search={search.trim()} onClearSearch={() => setSearch('')} onAdd={addCompanies} />
       case 'partner': {
         const partner = partners.find((p) => p.key === route.id)
         return partner ? (
@@ -225,6 +226,19 @@ function Workspace({ backend, email }: { backend: Backend; email: string }) {
         <button className="link signout" onClick={signOut}>Sign out</button>
       </header>
       <div className="page">
+        <div className="top">
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault()
+              go('partners')
+            }}
+          >
+            <input type="search" aria-label="Search companies and projects" placeholder="Search companies…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <button aria-label="Search"><Icon name="search" /></button>
+          </form>
+          <a className="who" href="#account" aria-label={`Account: ${email}`}><Initials name={email} /><span>{email}</span></a>
+        </div>
         {backend.isDemo && (
           <p className="demo">
             <span>{backend.demoNote}</span>

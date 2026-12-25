@@ -14,6 +14,7 @@ const ICONS = {
   renews: 'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',
   expires: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 3',
   ends: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h8',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
 } as const
 export type IconName = keyof typeof ICONS
@@ -24,6 +25,13 @@ export function Icon({ name }: { name: IconName }) {
       <path d={ICONS[name]} />
     </svg>
   )
+}
+
+/** A company's or person's first letters in a round badge. The name is always written beside it. */
+export function Initials({ name }: { name: string }) {
+  const words = name.split(/[\s.@-]+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
+  const letters = words.length > 1 ? [...words[0]!][0]! + [...words[1]!][0]! : [...(words[0] ?? '')].slice(0, 2).join('')
+  return <span className="initials" aria-hidden="true">{letters.toUpperCase()}</span>
 }
 
 type Kind = KeyDate['kind']

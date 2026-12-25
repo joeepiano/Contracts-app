@@ -9,7 +9,7 @@ import { showDay, showDistance, type Day } from '../lib/dates'
 import { partnerKey, type Partner } from '../lib/projects'
 import { newContractLink, partnerLink } from '../lib/router'
 import { CountryOptions } from './CountryOptions'
-import { ExclusivityMark, StatusMark, TermBar } from './ui'
+import { ExclusivityMark, Initials, StatusMark, TermBar } from './ui'
 
 type SortKey = 'counterparty' | 'end'
 interface Filters {
@@ -42,6 +42,7 @@ function WithoutContract({ partners }: { partners: Partner[] }) {
     <ul className="waiting">
       {partners.map((p) => (
         <li key={p.key}>
+          <Initials name={p.name} />
           <a href={partnerLink(p.key)}>{p.name}</a>
           <a className="button" href={newContractLink(p.key)} aria-label={`Add a contract with ${p.name}`}>Add contract</a>
         </li>
@@ -180,8 +181,13 @@ export function ContractsPage({ contracts, partners, today }: { contracts: Contr
             {rows.map(({ c, t }) => (
               <tr key={c.id}>
                 <th scope="row">
-                  <a href={`#contract-${c.id}`}>{c.counterparty}</a>
-                  {c.signatory_name && <small>{c.signatory_name}</small>}
+                  <div className="named">
+                    <Initials name={c.counterparty} />
+                    <div>
+                      <a href={`#contract-${c.id}`}>{c.counterparty}</a>
+                      {c.signatory_name && <small>{c.signatory_name}</small>}
+                    </div>
+                  </div>
                 </th>
                 <td data-label="Status"><div><StatusMark status={t.status} /></div></td>
                 <td data-label="Expiry"><div><EndCell t={t} today={today} /></div></td>

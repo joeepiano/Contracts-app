@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { canSellIn, keyDates, sellingRights, timeline, type Contract, type KeyDate } from '../lib/contracts'
 import { COUNTRIES, countryName } from '../lib/countries'
 import { isCurrent, partnerKey, PROJECT_RIGHT_LABELS, type Partner, type Project } from '../lib/projects'
-import { partnerLink } from '../lib/router'
+import { newContractLink, partnerLink } from '../lib/router'
 import { addDays, addMonths, daysBetween, showDay, showDistance, type Day } from '../lib/dates'
 import { CountryOptions } from './CountryOptions'
-import { at, ExclusivityMark, Icon, KIND_LABELS, KindTag, position, wide } from './ui'
+import { at, ExclusivityMark, Icon, Initials, KIND_LABELS, KindTag, position, wide, type IconName } from './ui'
 import { MapLegend, WorldMap } from './WorldMap'
 
 const CODES = COUNTRIES.map((c) => c.code)
@@ -168,38 +168,78 @@ function WhereWeSell({ contracts, projects }: { contracts: Contract[]; projects:
   )
 }
 
+/** How many companies have a contract on record, and the next few that don't. */
+function FilledIn({ partners }: { partners: Partner[] }) {
+  const waiting = partners.filter((p) => p.contracts.length === 0)
+  const done = partners.length - waiting.length
+  return (
+    <section className="panel filled">
+      <h2>{partners.length === 0 ? 'No companies yet' : `${done} of ${partners.length} companies have a contract`}</h2>
+      {partners.length === 0 ? (
+        <a className="button" href="#partners">Add your companies</a>
+      ) : (
+        <div className="bar" aria-hidden="true"><span style={wide((done / partners.length) * 100)} /></div>
+      )}
+      {waiting.length > 0 && (
+        <>
+          <ul>
+            {waiting.slice(0, 4).map((p) => (
+              <li key={p.key}>
+                <Initials name={p.name} />
+                <a href={partnerLink(p.key)}>{p.name}</a>
+                <a className="link" href={newContractLink(p.key)} aria-label={`Add a contract with ${p.name}`}>Add contract</a>
+              </li>
+            ))}
+          </ul>
+          {waiting.length > 4 && <a href="#partners">See all companies</a>}
+        </>
+      )}
+    </section>
+  )
+}
+
 export function OverviewPage(props: { contracts: Contract[]; projects: Project[]; partners: Partner[]; today: Day }) {
   const { contracts, projects, partners, today } = props
   const active = contracts.filter((c) => timeline(c, today).status === 'active')
   const soon = keyDates(contracts, today, addDays(today, 90))
   const count = (...kinds: KeyDate['kind'][]) => soon.filter((k) => kinds.includes(k.kind)).length
 
-  if (contracts.length === 0 && projects.length === 0)
-    return (
-      <div className="empty">
-        <h1>No contracts yet</h1>
-        <p>
-          {partners.length > 0 && `Your ${partners.length} companies are ready. `}
-          Once you add a contract, its key dates, timeline and map show up here.
-        </p>
-        <div className="actions">
-          <a className="button primary" href="#new">Add a contract</a>
-          {partners.length > 0 && <a className="button" href="#contracts">See the companies</a>}
-        </div>
-      </div>
-    )
+  const figure = (href: string, icon: IconName, label: string, value: number, note: string, marker: string) => (
+    <a href={href}>
+      <Icon name={icon} />
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small><i className={`marker ${marker}`} />{note}</small>
+    </a>
+  )
 
   return (
     <div className="overview">
-      <NextUp next={keyDates(contracts, today, addMonths(today, 12))[0]} today={today} />
       <section className="figures" aria-label="Key figures">
-        <a href="#contracts"><Icon name="contracts" /><strong>{active.length}</strong><span>active contracts</span></a>
-        <a href="#upcoming" className="notice"><Icon name="notice" /><strong>{count('notice')}</strong><span>to give notice on in 90 days</span></a>
-        <a href="#upcoming" className="renews"><Icon name="renews" /><strong>{count('renews')}</strong><span>renewing by themselves in 90 days</span></a>
-        <a href="#upcoming" className="expires"><Icon name="expires" /><strong>{count('expires', 'ends')}</strong><span>expiring or ending in 90 days</span></a>
+        {figure('#contracts', 'contracts', 'Active contracts', active.length, `${contracts.length} in total`, 'active')}
+        {figure('#upcoming', 'notice', 'Give notice', count('notice'), 'Next 90 days', 'notice')}
+        {figure('#upcoming', 'renews', 'Renewing', count('renews'), 'Next 90 days', 'renews')}
+        {figure('#upcoming', 'expires', 'Expiring', count('expires', 'ends'), 'Next 90 days', 'expires')}
       </section>
-      <YearAhead contracts={contracts} today={today} />
-      <WhereWeSell contracts={active} projects={projects.filter((p) => isCurrent(p, today))} />
+      {contracts.length === 0 ? (
+        <section className="next-up">
+          <div>
+            <h1>Add your first contract</h1>
+            <p>Its key dates, the year ahead and the map of where you can sell will show here.</p>
+            <div className="actions">
+              <a className="button light" href="#new">Add a contract</a>
+              {partners.length > 0 && <a className="button ghost" href="#contracts">See all companies</a>}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <NextUp next={keyDates(contracts, today, addMonths(today, 12))[0]} today={today} />
+      )}
+      <FilledIn partners={partners} />
+      {contracts.length > 0 && <YearAhead contracts={contracts} today={today} />}
+      {contracts.length + projects.length > 0 && (
+        <WhereWeSell contracts={active} projects={projects.filter((p) => isCurrent(p, today))} />
+      )}
     </div>
   )
 }
